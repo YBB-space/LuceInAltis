@@ -687,7 +687,8 @@ body.page-home #site-content .hero-actions .btn:not(.primary) {
 :is(.page-home, .page-sponsors) #partner .partner-logo img { width: 100%; max-width: 190px; height: auto; max-height: none; object-fit: contain; filter: none; transform: none; }
 :is(.page-home, .page-sponsors) #partner .partner-logo img.logo-innospace { max-width: 230px; }
 :is(.page-home, .page-sponsors) #partner .partner-logo img.logo-ansys { max-width: 160px; }
-:is(.page-home, .page-sponsors) #partner .partner-logo img.logo-composite { width: 84px; height: 84px; max-width: 84px; clip-path: polygon(28% 0, 72% 0, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0 72%, 0 28%); }
+:is(.page-home, .page-sponsors) #partner .partner-logo-composite { height: 136px; min-height: 136px; }
+:is(.page-home, .page-sponsors) #partner .partner-logo img.logo-composite { width: 128px; height: 128px; max-width: 128px; clip-path: polygon(28% 0, 72% 0, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0 72%, 0 28%); }
 .page-home .home-sponsorship { padding-top: 0; padding-bottom: clamp(104px, 9vw, 144px); }
 .page-home .home-sponsorship::before { content: ""; display: block; width: 1px; height: 40px; margin: 0 auto 32px; background: linear-gradient(to bottom, rgba(240, 239, 234, .08), rgba(240, 239, 234, .3)); pointer-events: none; }
 .page-home .home-sponsorship__copy { display: flex; flex-direction: column; align-items: center; gap: 0; max-width: 800px; margin-inline: auto; text-align: center; }
@@ -700,7 +701,8 @@ body.page-home #site-content .hero-actions .btn:not(.primary) {
   :is(.page-home, .page-sponsors) #partner .partner-logo { height: 80px; min-height: 80px; padding-inline: 0; }
   :is(.page-home, .page-sponsors) #partner .partner-logo img.logo-ansys { max-width: 130px; }
   :is(.page-home, .page-sponsors) #partner .partner-logo:last-child { grid-column: 1 / -1; }
-  :is(.page-home, .page-sponsors) #partner .partner-logo img.logo-composite { width: 72px; height: 72px; }
+  :is(.page-home, .page-sponsors) #partner .partner-logo-composite { height: 112px; min-height: 112px; }
+  :is(.page-home, .page-sponsors) #partner .partner-logo img.logo-composite { width: 104px; height: 104px; }
   .page-home .home-sponsorship { padding-top: 0; }
 }
 .page-home .home-history { padding-block: 0; }
