@@ -4,225 +4,21 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>ALTIS Mission</title>
-  <link rel="icon" href="../img/altis_logo.png" type="image/png" />
+  <link rel="icon" href="../assets/images/altis_logo.png" type="image/png" />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;600&family=Sora:wght@400;500;600&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --text: #f3f6fb;
-      --muted: rgba(243, 246, 251, 0.74);
-      --line: rgba(255, 255, 255, 0.2);
-    }
-
-    * { box-sizing: border-box; }
-    html, body { min-height: 100%; }
-    body {
-      margin: 0;
-      font-family: "Noto Sans KR", "Pretendard", "SUIT", sans-serif;
-      color: var(--text);
-      display: flex;
-      flex-direction: column;
-      min-height: 100svh;
-      padding: 0;
-      overflow-x: hidden;
-      overflow-y: auto;
-      background: #040507;
-    }
-
-    header,
-    .site-footer {
-      width: 100%;
-      flex: 0 0 auto;
-    }
-
-    .bg-video {
-      position: fixed;
-      inset: 0;
-      z-index: -2;
-      overflow: hidden;
-    }
-
-    .bg-video video {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: max(100vw, 177.78vh);
-      height: max(56.25vw, 100vh);
-      min-width: 100%;
-      min-height: 100%;
-      transform: translate(-50%, -50%) scale(1.08);
-      object-fit: cover;
-      filter: blur(6px) brightness(0.5) contrast(1.05);
-      pointer-events: none;
-    }
-
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      background: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.58) 100%);
-    }
-
-    .card {
-      flex: 1 0 auto;
-      width: 100%;
-      max-width: none;
-      min-height: calc(100svh - 73px);
-      display: grid;
-      place-items: center;
-      align-content: center;
-      gap: 14px;
-      text-align: center;
-      padding: clamp(96px, 12vh, 142px) 20px clamp(84px, 10vh, 120px);
-      border: 0;
-      background: transparent;
-      border-radius: 0;
-    }
-
-    .card > * {
-      max-width: min(92vw, 640px);
-    }
-
-    .logo {
-      width: 56px;
-      height: 56px;
-      object-fit: contain;
-      filter: brightness(0) invert(1);
-      margin-bottom: 0;
-      border-radius: 50%;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(28px, 5vw, 44px);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      font-weight: 600;
-    }
-
-    p {
-      margin: 0;
-      color: var(--muted);
-      line-height: 1.75;
-      font-size: clamp(14px, 2.8vw, 16px);
-    }
-
-    .home {
-      display: inline-block;
-      margin-top: 6px;
-      text-decoration: none;
-      color: #fff;
-      border: 1px solid var(--line);
-      border-radius: 6px;
-      padding: 9px 14px;
-      font-size: 13px;
-      background: rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(3px);
-      -webkit-backdrop-filter: blur(3px);
-    }
-
-    .card {
-      justify-items: start;
-      align-content: center;
-      text-align: left;
-      padding-inline: max(24px, calc((100vw - 1120px) / 2));
-    }
-
-    .card > * { max-width: 720px; }
-    .card .logo { display: none; }
-    .eyebrow {
-      color: rgba(243, 246, 251, .7);
-      font: 500 12px/1.4 "IBM Plex Mono", monospace;
-      letter-spacing: .16em;
-    }
-    h1 {
-      font-size: clamp(36px, 6vw, 72px);
-      line-height: 1.08;
-      letter-spacing: -.04em;
-    }
-    .summary { max-width: 640px; font-size: clamp(15px, 2vw, 18px); }
-    .focus-list {
-      width: min(100%, 900px);
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0 32px;
-      margin-top: 30px;
-      border-top: 1px solid var(--line);
-    }
-    .focus-item { padding: 20px 0; border-bottom: 1px solid var(--line); }
-    .focus-item span {
-      display: block;
-      margin-bottom: 8px;
-      color: rgba(243, 246, 251, .64);
-      font: 500 11px/1.4 "IBM Plex Mono", monospace;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
-    .focus-item p { font-size: 15px; }
-    .home { margin-top: 12px; }
-    @media (max-width: 600px) {
-      .card { padding-inline: 22px; }
-      .focus-list { grid-template-columns: 1fr; gap: 0; }
-    }
-  </style>
+  <link rel="stylesheet" href="styles/mission.css?v=20261222-structure1" />
   <link rel="stylesheet" href="../common-layout.css?v=20260909" />
   <link rel="stylesheet" href="../mobile-overrides.css?v=20260807" />
-  <style>
-    body.altis-coming-page {
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: stretch !important;
-      min-height: 100svh !important;
-      padding: 0 !important;
-      overflow-x: hidden !important;
-      overflow-y: auto !important;
-    }
-
-    body.altis-coming-page header,
-    body.altis-coming-page .site-footer {
-      position: relative;
-      z-index: 2;
-      width: 100% !important;
-      flex: 0 0 auto !important;
-    }
-
-    body.altis-coming-page main.card {
-      position: relative;
-      z-index: 1;
-      flex: 1 0 auto !important;
-      width: 100% !important;
-      max-width: none !important;
-      min-height: calc(100svh - 73px) !important;
-      margin: 0 !important;
-      display: grid !important;
-      place-items: center !important;
-      align-content: center !important;
-      gap: 14px !important;
-      padding: clamp(96px, 12vh, 142px) 20px clamp(84px, 10vh, 120px) !important;
-    }
-
-    body.altis-coming-page main.card > * {
-      max-width: min(92vw, 640px) !important;
-    }
-
-    body.altis-coming-page main.card .logo {
-      width: 56px !important;
-      height: 56px !important;
-      max-width: 56px !important;
-      max-height: 56px !important;
-      object-fit: contain !important;
-      flex: 0 0 auto !important;
-    }
-  </style>
-  <link rel="stylesheet" href="./tech-landing-overrides.css?v=20261024-reference1" />
-  <link rel="stylesheet" href="../design-system.css?v=20261024-nav1" />
+  <link rel="stylesheet" href="styles/mission.css?v=20261222-structure1" />
+  <link rel="stylesheet" href="./styles/shared-landing.css?v=20261024-reference1" />
+  <link rel="stylesheet" href="../design-system.css?v=20261222-assets1" />
 </head>
 <body class="altis-coming-page page-ejection">
   <header>
     <div class="nav">
       <div class="brand">
         <a href="../index.html#home" aria-label="ALTIS 홈으로 이동">
-          <img class="brand-logo" src="../img/altis_logo.png" alt="ALTIS 로고" />
+          <img class="brand-logo" src="../assets/images/altis_logo.png" alt="ALTIS 로고" />
         </a>
       </div>
       <nav id="primary-nav">
@@ -277,7 +73,7 @@
   </header>
   <main class="tech-hero" aria-labelledby="tech-title">
       <div class="tech-hero__media">
-        <img src="../img/mission.png" alt="ALTIS 미션 시스템" loading="eager" fetchpriority="high" />
+        <img src="../assets/images/mission.png" alt="ALTIS 미션 시스템" loading="eager" fetchpriority="high" />
       </div>
       <div class="tech-hero__copy">
         <p class="tech-hero__label">ALTIS MISSION TEAM</p>
@@ -301,6 +97,24 @@
       </div>
     </div>
   </section>
+  <section class="section" id="partner">
+    <div class="container">
+      <div class="section-head">
+        <p class="kicker">Current Partners</p>
+        <h2>Partners Behind Our Flight</h2>
+        <a class="partner-invite-link" href="../sponsors.html">다음 발사를 함께 만들고 싶으신가요?</a>
+      </div>
+      <div class="partner-logos" aria-label="Current partners">
+            <a class="partner-logo" href="https://www.innospc.com" target="_blank" rel="noopener noreferrer" aria-label="INNOSPACE"><img class="logo-innospace" src="../assets/images/partner-innospace.png" alt="INNOSPACE logo" loading="lazy" decoding="async" /></a>
+            <a class="partner-logo" href="https://easyeda.com/" target="_blank" rel="noopener noreferrer" aria-label="EasyEDA"><img class="logo-easyeda" src="../assets/images/partner-easyeda.png" alt="EasyEDA logo" loading="lazy" decoding="async" /></a>
+            <a class="partner-logo" href="https://jlcpcb.com/" target="_blank" rel="noopener noreferrer" aria-label="JLCPCB"><img class="logo-jlcpcb" src="../assets/images/partner-jlcpcb.png" alt="JLCPCB logo" loading="lazy" decoding="async" /></a>
+            <a class="partner-logo" href="https://www.ansys.com/" target="_blank" rel="noopener noreferrer" aria-label="Ansys"><img class="logo-ansys" src="../assets/images/partner-ansys.png" alt="Ansys logo" loading="lazy" decoding="async" /></a>
+            <a class="partner-logo" href="https://www.composite-park.co.kr/" target="_blank" rel="noopener noreferrer" aria-label="Composite Park"><img class="logo-composite" src="../assets/images/partner-composite.png" alt="Composite Park logo" loading="lazy" decoding="async" /></a>
+            <a class="partner-logo" href="https://www.sjqcase.com/" target="_blank" rel="noopener noreferrer" aria-label="SJQ"><img class="logo-sjq" src="../assets/images/partner-sjq.png" alt="SJQ logo" loading="lazy" decoding="async" /></a>
+      </div>
+    </div>
+  </section>
+
   <footer class="site-footer">
     <div class="site-footer-inner">
       <div class="site-footer-divider"></div>

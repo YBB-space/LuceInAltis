@@ -664,70 +664,64 @@ body.page-home #site-content .hero-actions .btn:not(.primary) {
 
 
 
-.page-home #partner { padding-top: clamp(128px, 12vw, 184px); padding-bottom: 48px; }
-.page-home #partner .section-head { margin-bottom: 40px; justify-items: center; text-align: center; gap: 12px; }
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner { padding-top: clamp(88px, 8vw, 120px); padding-bottom: 68px; }
+.page-home #partner .section-head { margin-bottom: 28px; justify-items: center; text-align: center; gap: 10px; }
 .page-home #partner .section-head .kicker { margin: 0; color: var(--ds-muted); font: 400 11px/1.6 var(--font-mono); letter-spacing: .14em; }
 .page-home #partner .section-head h2 { margin: 0; }
-:is(.page-home, .page-sponsors) #partner .partner-logos {
-  --partner-item-width: 300px;
-  --partner-gap: 56px;
-  --partner-speed: 34s;
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 8px 0;
-  overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
-}
-:is(.page-home, .page-sponsors) #partner .partner-logo-track {
-  display: flex;
-  width: max-content;
-  gap: 0;
-  animation: altisPartnerLoop var(--partner-speed) linear infinite;
-  will-change: transform;
-}
-:is(.page-home, .page-sponsors) #partner .partner-logo-set,
-:is(.page-home, .page-sponsors) #partner .partner-logo-set[aria-hidden="true"] {
-  display: flex;
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .section-head { margin-bottom: 48px; justify-items: center; text-align: center; gap: 10px; }
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .section-head h2 { margin: 0; font-size: clamp(30px, 3.5vw, 46px); line-height: 1.2; }
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logos {
+  display: grid;
+  width: min(100%, 1600px);
+  margin: 0 auto;
+  padding: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  flex: 0 0 auto;
-  gap: var(--partner-gap);
-  padding-right: var(--partner-gap);
-  width: auto;
+  gap: 12px 64px;
 }
-:is(.page-home, .page-sponsors) #partner .partner-logo {
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 var(--partner-item-width);
-  width: var(--partner-item-width);
-  height: 164px;
-  min-height: 164px;
-  padding: 4px;
-  overflow: hidden;
+  min-width: 0;
+  min-height: 100px;
+  padding: 10px 6px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  text-decoration: none;
   transform: none;
+  transition: transform .2s ease;
 }
-:is(.page-home, .page-sponsors) #partner .partner-logo img {
-  width: 260px;
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo:hover,
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo:focus-visible { transform: scale(1.06); }
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img {
+  display: block;
+  width: auto;
   max-width: 100%;
   height: auto;
-  max-height: none;
+  max-height: none !important;
   object-fit: contain;
-  filter: none;
+  filter: brightness(0) invert(1) !important;
+  opacity: 1 !important;
   transform: none;
+  transition: filter .24s ease, opacity .24s ease;
 }
-:is(.page-home, .page-sponsors) #partner .partner-logo img.logo-innospace { width: 290px; }
-:is(.page-home, .page-sponsors) #partner .partner-logo img.logo-easyeda { width: 240px; }
-:is(.page-home, .page-sponsors) #partner .partner-logo img.logo-ansys { width: 210px; }
-:is(.page-home, .page-sponsors) #partner .partner-logo img.logo-composite { width: 152px; height: 152px; clip-path: polygon(28% 0, 72% 0, 100% 28%, 100% 72%, 72% 100%, 28% 100%, 0 72%, 0 28%); }
-:is(.page-home, .page-sponsors) #partner .partner-logos:focus-within .partner-logo-track { animation-play-state: paused; }
-@keyframes altisPartnerLoop { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) {
-  :is(.page-home, .page-sponsors) #partner .partner-logos { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
-  :is(.page-home, .page-sponsors) #partner .partner-logo-track { animation: none; transform: none; }
-  :is(.page-home, .page-sponsors) #partner .partner-logo-set[aria-hidden="true"] { display: none; }
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo:hover img,
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo:focus-visible img {
+  filter: none !important;
+  opacity: 1 !important;
 }
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-jlcpcb,
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-innospace,
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-easyeda,
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-ansys { width: 205px !important; height: auto !important; }
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-innospace { width: 170px !important; }
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-ansys { width: 160px !important; }
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-composite,
+:is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-sjq { width: 80px !important; height: 80px !important; }
 .page-home .home-sponsorship { padding-top: 0; padding-bottom: clamp(104px, 9vw, 144px); }
 .page-home .home-sponsorship::before { content: ""; display: block; width: 1px; height: 40px; margin: 0 auto 32px; background: linear-gradient(to bottom, rgba(240, 239, 234, .08), rgba(240, 239, 234, .3)); pointer-events: none; }
 .page-home .home-sponsorship__copy { display: flex; flex-direction: column; align-items: center; gap: 0; max-width: 800px; margin-inline: auto; text-align: center; }
@@ -735,14 +729,20 @@ body.page-home #site-content .hero-actions .btn:not(.primary) {
 .page-home .home-sponsorship__copy p { max-width: 600px; margin: 0; color: var(--ds-body); font-size: 15px; line-height: 1.85; word-break: keep-all; }
 .page-home .home-sponsorship__copy .home-sponsorship__link { align-self: center; min-height: 46px; margin-top: 24px; padding: 12px 20px; gap: 24px; border-color: var(--ds-text); background: var(--ds-text); color: var(--ds-bg); font-size: 13px; white-space: nowrap; }
 .page-home .home-sponsorship__copy .home-sponsorship__link:hover { background: #dce0da; border-color: #dce0da; }
+@media (max-width: 1080px) {
+  :is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logos { gap: 8px 18px; }
+}
 @media (max-width: 760px) {
-  :is(.page-home, .page-sponsors) #partner .partner-logos { --partner-item-width: 240px; --partner-gap: 32px; --partner-speed: 30s; }
-  :is(.page-home, .page-sponsors) #partner .partner-logo { height: 140px; min-height: 140px; }
-  :is(.page-home, .page-sponsors) #partner .partner-logo img { width: 220px; }
-  :is(.page-home, .page-sponsors) #partner .partner-logo img.logo-innospace { width: 232px; }
-  :is(.page-home, .page-sponsors) #partner .partner-logo img.logo-easyeda { width: 220px; }
-  :is(.page-home, .page-sponsors) #partner .partner-logo img.logo-ansys { width: 180px; }
-  :is(.page-home, .page-sponsors) #partner .partner-logo img.logo-composite { width: 128px; height: 128px; }
+  :is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; }
+  :is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo { min-height: 100px; padding: 8px 4px; }
+  :is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-jlcpcb,
+  :is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-innospace,
+  :is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-easyeda,
+  :is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-ansys { width: 170px !important; }
+  :is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-innospace { width: 140px !important; }
+  :is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-ansys { width: 130px !important; }
+  :is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-composite,
+  :is(.page-home, .page-sponsors, .page-join, .page-avionics, .page-motor, .page-structure, .page-ejection) #partner .partner-logo img.logo-sjq { width: 64px !important; height: 64px !important; }
   .page-home .home-sponsorship { padding-top: 0; }
 }
 .page-home .home-history { padding-block: 0; }

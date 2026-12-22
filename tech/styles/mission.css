@@ -1,0 +1,204 @@
+    :root {
+      --text: #f3f6fb;
+      --muted: rgba(243, 246, 251, 0.74);
+      --line: rgba(255, 255, 255, 0.2);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans KR", "Pretendard", "SUIT", sans-serif;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      min-height: 100svh;
+      padding: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: #040507;
+    }
+
+    header,
+    .site-footer {
+      width: 100%;
+      flex: 0 0 auto;
+    }
+
+    .bg-video {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      overflow: hidden;
+    }
+
+    .bg-video video {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100vw, 177.78vh);
+      height: max(56.25vw, 100vh);
+      min-width: 100%;
+      min-height: 100%;
+      transform: translate(-50%, -50%) scale(1.08);
+      object-fit: cover;
+      filter: blur(6px) brightness(0.5) contrast(1.05);
+      pointer-events: none;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0%, rgba(0, 0, 0, 0.58) 100%);
+    }
+
+    .card {
+      flex: 1 0 auto;
+      width: 100%;
+      max-width: none;
+      min-height: calc(100svh - 73px);
+      display: grid;
+      place-items: center;
+      align-content: center;
+      gap: 14px;
+      text-align: center;
+      padding: clamp(96px, 12vh, 142px) 20px clamp(84px, 10vh, 120px);
+      border: 0;
+      background: transparent;
+      border-radius: 0;
+    }
+
+    .card > * {
+      max-width: min(92vw, 640px);
+    }
+
+    .logo {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      filter: brightness(0) invert(1);
+      margin-bottom: 0;
+      border-radius: 50%;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 44px);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.75;
+      font-size: clamp(14px, 2.8vw, 16px);
+    }
+
+    .home {
+      display: inline-block;
+      margin-top: 6px;
+      text-decoration: none;
+      color: #fff;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 9px 14px;
+      font-size: 13px;
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+    }
+
+    .card {
+      justify-items: start;
+      align-content: center;
+      text-align: left;
+      padding-inline: max(24px, calc((100vw - 1120px) / 2));
+    }
+
+    .card > * { max-width: 720px; }
+    .card .logo { display: none; }
+    .eyebrow {
+      color: rgba(243, 246, 251, .7);
+      font: 500 12px/1.4 "IBM Plex Mono", monospace;
+      letter-spacing: .16em;
+    }
+    h1 {
+      font-size: clamp(36px, 6vw, 72px);
+      line-height: 1.08;
+      letter-spacing: -.04em;
+    }
+    .summary { max-width: 640px; font-size: clamp(15px, 2vw, 18px); }
+    .focus-list {
+      width: min(100%, 900px);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0 32px;
+      margin-top: 30px;
+      border-top: 1px solid var(--line);
+    }
+    .focus-item { padding: 20px 0; border-bottom: 1px solid var(--line); }
+    .focus-item span {
+      display: block;
+      margin-bottom: 8px;
+      color: rgba(243, 246, 251, .64);
+      font: 500 11px/1.4 "IBM Plex Mono", monospace;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .focus-item p { font-size: 15px; }
+    .home { margin-top: 12px; }
+    @media (max-width: 600px) {
+      .card { padding-inline: 22px; }
+      .focus-list { grid-template-columns: 1fr; gap: 0; }
+    }
+
+
+    body.altis-coming-page {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      min-height: 100svh !important;
+      padding: 0 !important;
+      overflow-x: hidden !important;
+      overflow-y: auto !important;
+    }
+
+    body.altis-coming-page header,
+    body.altis-coming-page .site-footer {
+      position: relative;
+      z-index: 2;
+      width: 100% !important;
+      flex: 0 0 auto !important;
+    }
+
+    body.altis-coming-page main.card {
+      position: relative;
+      z-index: 1;
+      flex: 1 0 auto !important;
+      width: 100% !important;
+      max-width: none !important;
+      min-height: calc(100svh - 73px) !important;
+      margin: 0 !important;
+      display: grid !important;
+      place-items: center !important;
+      align-content: center !important;
+      gap: 14px !important;
+      padding: clamp(96px, 12vh, 142px) 20px clamp(84px, 10vh, 120px) !important;
+    }
+
+    body.altis-coming-page main.card > * {
+      max-width: min(92vw, 640px) !important;
+    }
+
+    body.altis-coming-page main.card .logo {
+      width: 56px !important;
+      height: 56px !important;
+      max-width: 56px !important;
+      max-height: 56px !important;
+      object-fit: contain !important;
+      flex: 0 0 auto !important;
+    }
