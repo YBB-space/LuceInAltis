@@ -42,6 +42,7 @@ h1, h2, p { margin: 0; }
 header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
 .bar { max-width: 1160px; margin: auto; padding: 12px 20px; display: grid; grid-template-columns: 180px 1fr auto; gap: 20px; align-items: center; }
 .bar h1 { font-size: 19px; }
+.actions { display: flex; gap: 8px; }
 .layout { max-width: 1160px; margin: auto; padding: 20px; display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; align-items: start; }
 
 /* 서랍장처럼 보이는 위치 목록 */
@@ -125,8 +126,11 @@ textarea { resize: vertical; }
   <header><div class="bar">
     <h1>전자팀 물품</h1>
     <input id="search" type="search" placeholder="뭐 찾으세요? 예: 기압 센서" aria-label="물품 찾기">
-    <button id="admin">관리자</button>
-    <button id="add" class="primary" hidden>물품 추가</button>
+    <div class="actions">
+      <button id="admin">관리자</button>
+      <button id="leave" hidden>관리자 나가기</button>
+      <button id="add" class="primary" hidden>물품 추가</button>
+    </div>
   </div></header>
   <div class="layout">
     <nav id="drawers" aria-label="보관 위치"></nav>
@@ -136,7 +140,6 @@ textarea { resize: vertical; }
       <div id="list"></div>
       <footer>
         <button id="export" class="quiet">엑셀용 파일(CSV) 받기</button>
-        <button id="leave" class="quiet" hidden>관리자 모드 끄기</button>
       </footer>
     </main>
   </div>
@@ -438,7 +441,7 @@ $("#export").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 $("#admin").onclick = () => askPassword();
-$("#leave").onclick = () => { saved.token = ""; render(); if (!$("#answer").hidden) findBest(); toast("관리자 모드를 껐어요."); };
+$("#leave").onclick = () => { saved.token = ""; render(); if (!$("#answer").hidden) findBest(); toast("관리자 모드에서 나왔어요."); };
 $("#login-cancel").onclick = () => $("#login").close();
 $("#login form").addEventListener("submit", async (event) => {
   event.preventDefault();
