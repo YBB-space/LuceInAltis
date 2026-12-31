@@ -111,6 +111,12 @@ dialog { width: min(560px, 100%); max-height: 100dvh; border: 0; border-radius: 
 .promise { background: var(--fill); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; display: grid; gap: 4px; }
 .promise .where { color: var(--accent); font-weight: 600; font-size: 28px; line-height: 1.15; }
 .promise .motto { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; }
+#done { width: min(360px, 100%); text-align: center; }
+#done h2 { margin-bottom: 6px; }
+#done .where { color: var(--accent); font-weight: 600; font-size: 56px; line-height: 1.1; letter-spacing: -.05em; margin-top: 22px; }
+#done .where.long { font-size: 38px; }
+#done .box { color: var(--soft); min-height: 1.5em; }
+#done button { width: 100%; margin-top: 22px; min-height: 50px; }
 #log-list { max-height: 60dvh; overflow-y: auto; }
 #log-list li { padding: 10px 14px; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
 #log-list time { color: var(--soft); font-size: 14px; }
@@ -220,6 +226,14 @@ textarea { resize: vertical; }
       <button class="primary" id="use-save">등록</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="done" aria-labelledby="done-title">
+  <h2 id="done-title"></h2>
+  <p>다 쓰면 여기에 놓아 주세요.</p>
+  <p class="where"></p>
+  <p class="box"></p>
+  <button id="done-close" class="primary">확인</button>
 </dialog>
 
 <dialog id="log" aria-labelledby="log-title">
@@ -431,10 +445,15 @@ useForm.addEventListener("submit", async (event) => {
     await api("logs", "POST", { ...data, item_id: using.id });
     localStorage.setItem("altis-parts-person", data.person.trim());
     $("#use").close();
-    toast(`${title(using)} 등록했어요. 다 쓰면 ${using.location}에 놓아 주세요.`);
+    $("#done h2").textContent = `${title(using)} 등록했어요`;
+    $("#done .where").textContent = using.location;
+    $("#done .where").classList.toggle("long", using.location.length > 3);
+    $("#done .box").textContent = using.slot && `박스 ${using.slot}`;
+    $("#done").showModal();
   } catch (e) { showError(useForm, e.message); }
   finally { $("#use-save").disabled = false; }
 });
+$("#done-close").onclick = () => $("#done").close();
 $("#use-cancel").onclick = () => $("#use").close();
 
 let logs = [];
