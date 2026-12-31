@@ -74,33 +74,31 @@ body:has(dialog[open]) { overflow: hidden; }
 #kind { flex: none; min-height: 40px; padding: 0 34px 0 14px; border: 0; border-radius: 10px; font-size: 14px; cursor: pointer; appearance: none; background: var(--fill) linear-gradient(45deg, transparent 50%, var(--soft) 50%) calc(100% - 18px) 18px / 5px 5px no-repeat; background-image: linear-gradient(45deg, transparent 50%, var(--soft) 50%), linear-gradient(-45deg, transparent 50%, var(--soft) 50%); background-position: calc(100% - 18px) 18px, calc(100% - 13px) 18px; background-size: 5px 5px; }
 #kind option { background: var(--field); color: var(--ink); }
 
-/* 찾는 동안 로켓이 저항, 커패시터, 칩, 다이오드, 코일 사이를 날아갑니다. */
-#loading { position: relative; container-type: inline-size; overflow: hidden; min-height: 168px; border-radius: 20px; padding: 24px 32px; margin-bottom: 24px; background: var(--search); display: flex; align-items: center; gap: 28px; }
-#loading .sky svg { position: absolute; left: 100%; width: 44px; fill: none; stroke: var(--soft); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; opacity: .38; animation: pass 4.2s infinite linear; }
-#loading .sky svg:nth-child(1) { top: 16px; }
-#loading .sky svg:nth-child(2) { top: 82%; animation-delay: -1.3s; animation-duration: 3.4s; }
-#loading .sky svg:nth-child(3) { top: 10px; animation-delay: -2.2s; }
-#loading .sky svg:nth-child(4) { top: 80%; animation-delay: -3s; animation-duration: 3.4s; }
-#loading .sky svg:nth-child(5) { top: 20px; width: 34px; animation-delay: -3.4s; }
-#loading .rocket { position: relative; flex: none; width: 168px; overflow: visible; }
-#loading .fly { transform-box: fill-box; transform-origin: center; animation: fly 2.6s infinite ease-in-out; }
-#loading .hull { fill: #fff; }
-#loading .shade { fill: #17191a; opacity: .1; }
-#loading .fin, #loading .nose { fill: var(--accent); }
-#loading .nozzle { fill: #4a5054; }
-#loading text { fill: #17191a; font-size: 11px; font-weight: 600; letter-spacing: .12em; }
-#loading .flame { fill: #f08a3c; transform-origin: 40px 28px; animation: burn .14s infinite alternate ease-in-out; }
-#loading .core { fill: #ffe2a8; transform-origin: 40px 28px; animation: burn .1s infinite alternate-reverse ease-in-out; }
-#loading .smoke circle { fill: var(--fill-more); transform-box: fill-box; transform-origin: center; animation: smoke 1.5s infinite ease-out; }
-#loading .smoke circle:nth-child(2) { animation-delay: -.5s; }
-#loading .smoke circle:nth-child(3) { animation-delay: -1s; }
-#loading p { position: relative; min-width: 0; }
-#loading b { display: block; font-size: 19px; letter-spacing: -.02em; }
+/* 찾는 동안 목록 자리가 우주가 되고, 로켓이 별 사이를 돌아다닙니다. */
+.searching .filters, .searching #list, .searching footer { display: none; }
+#loading { position: relative; height: clamp(320px, 100dvh - 250px, 520px); display: grid; place-items: center; text-align: center; }
+#space { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+#space .star { fill: var(--soft); animation: twinkle 2.4s infinite ease-in-out; }
+#space .spark { fill: var(--accent); }
+#space .part { fill: none; stroke: var(--soft); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; opacity: .4; }
+#space .drift { transform-box: fill-box; transform-origin: center; animation: drift 9s infinite alternate ease-in-out; }
+#space .planet { fill: var(--fill); }
+#space .crater { fill: var(--fill-more); }
+#space .ring { fill: none; stroke: var(--fill-more); stroke-width: 4; }
+#space .trail { fill: none; stroke: var(--accent); stroke-linecap: round; }
+#space .hull { fill: #fff; stroke: #17191a; stroke-opacity: .16; }
+#space .shade { fill: #17191a; opacity: .1; }
+#space .fin, #space .nose { fill: var(--accent); }
+#space .nozzle { fill: #4a5054; }
+#space text { fill: #17191a; font-size: 11px; font-weight: 600; letter-spacing: .12em; }
+#space .flame { fill: #f08a3c; transform-origin: 40px 28px; animation: burn .14s infinite alternate ease-in-out; }
+#space .core { fill: #ffe2a8; transform-origin: 40px 28px; animation: burn .1s infinite alternate-reverse ease-in-out; }
+#loading p { position: relative; }
+#loading b { display: block; font-size: 20px; letter-spacing: -.02em; }
 #loading span { color: var(--soft); font-size: 15px; }
-@keyframes fly { 0%, 100% { transform: translateY(3px) rotate(-1deg); } 50% { transform: translateY(-4px) rotate(-3deg); } }
+@keyframes twinkle { 50% { opacity: .15; } }
+@keyframes drift { from { transform: translateY(-7px) rotate(-14deg); } to { transform: translateY(7px) rotate(14deg); } }
 @keyframes burn { from { transform: scaleX(.72); } to { transform: scaleX(1.05); } }
-@keyframes smoke { from { transform: translateX(0) scale(.6); opacity: .9; } to { transform: translateX(-52px) scale(2.2); opacity: 0; } }
-@keyframes pass { to { transform: translateX(calc(-100cqw - 60px)); } }
 
 #answer { background: var(--answer); border-radius: 20px; padding: 24px 28px; margin-bottom: 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 20px; align-items: center; }
 #answer .best { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 24px; align-items: center; }
@@ -229,10 +227,7 @@ textarea { resize: vertical; }
   #drawers { flex-basis: 100%; margin: 0 -18px; padding: 0 18px; border-bottom: 1px solid var(--line); }
   #drawers button { padding: 0 9px; }
   #answer { padding: 20px; grid-template-columns: minmax(0, 1fr); border-radius: 18px; }
-  #loading { min-height: 148px; padding: 20px 18px; gap: 16px; border-radius: 18px; }
-  #loading .rocket { width: 122px; }
-  #loading b { font-size: 17px; }
-  #loading span { font-size: 14px; }
+  #loading b { font-size: 18px; }
   #answer .best { gap: 4px 18px; }
   #answer .where { font-size: 46px; }
   #answer .where.long { font-size: 24px; }
@@ -281,26 +276,7 @@ textarea { resize: vertical; }
   <div class="wrap layout">
     <main>
       <div id="loading" role="status" hidden>
-        <div class="sky" aria-hidden="true">
-          <svg viewBox="0 0 48 24"><path d="M1 12h9l3-7 5 14 5-14 5 14 5-14 3 7h11"/></svg>
-          <svg viewBox="0 0 48 24"><path d="M1 12h19M28 12h19M20 2v20M28 2v20"/></svg>
-          <svg viewBox="0 0 48 24"><path d="M14 5h20v14H14zM19 5V1M24 5V1M29 5V1M19 19v4M24 19v4M29 19v4"/></svg>
-          <svg viewBox="0 0 48 24"><path d="M1 12h16M31 12h16M17 4v16l14-8zM31 4v16"/></svg>
-          <svg viewBox="0 0 48 24"><path d="M1 12h7a5 5 0 0 1 10 0 5 5 0 0 1 10 0 5 5 0 0 1 10 0h9"/></svg>
-        </div>
-        <svg class="rocket" viewBox="0 0 156 56" aria-hidden="true">
-          <g class="smoke"><circle cx="24" cy="28" r="5"/><circle cx="24" cy="28" r="5"/><circle cx="24" cy="28" r="5"/></g>
-          <g class="fly">
-            <path class="flame" d="M40 21C26 21 16 25 6 28c10 3 20 7 34 7z"/>
-            <path class="core" d="M40 24.5c-8 0-13 2-18 3.5 5 1.5 10 3.5 18 3.5z"/>
-            <path class="nozzle" d="M36 21h7v14h-7z"/>
-            <path class="fin" d="M44 18 36 4h10l20 14zM44 38l-8 14h10l20-14z"/>
-            <path class="hull" d="M42 17h66c18 0 32 5 42 11-10 6-24 11-42 11H42z"/>
-            <path class="shade" d="M42 30h107c-10 5-24 9-41 9H42z"/>
-            <path class="nose" d="M118 17.5c13 1.5 24 6 32 10.5-8 4.5-19 9-32 10.5z"/>
-            <text x="56" y="31.5">ALTIS</text>
-          </g>
-        </svg>
+        <svg id="space" aria-hidden="true"></svg>
         <p><b>AI가 찾고 있어요</b><span aria-hidden="true"></span></p>
       </div>
       <div id="answer" aria-live="polite" hidden></div>
@@ -557,13 +533,49 @@ function lookNext() {
 }
 setInterval(() => { if (searching) lookNext(); }, 700);
 
+// 화면 크기에 맞춰 별과 부품을 뿌리고, 글자 둘레를 구불구불 도는 길을 만들어 로켓을 띄웁니다.
+const DRIFTING = ["M1 12h9l3-7 5 14 5-14 5 14 5-14 3 7h11", "M1 12h19M28 12h19M20 2v20M28 2v20", "M14 5h20v14H14zM19 5V1M24 5V1M29 5V1M19 19v4M24 19v4M29 19v4", "M1 12h16M31 12h16M17 4v16l14-8zM31 4v16", "M1 12h7a5 5 0 0 1 10 0 5 5 0 0 1 10 0 5 5 0 0 1 10 0h9"];
+const ROCKET = `<path class="flame" d="M40 21C26 21 16 25 6 28c10 3 20 7 34 7z"/><path class="core" d="M40 24.5c-8 0-13 2-18 3.5 5 1.5 10 3.5 18 3.5z"/><path class="nozzle" d="M36 21h7v14h-7z"/><path class="fin" d="M44 18 36 4h10l20 14zM44 38l-8 14h10l20-14z"/><path class="hull" d="M42 17h66c18 0 32 5 42 11-10 6-24 11-42 11H42z"/><path class="shade" d="M42 30h107c-10 5-24 9-41 9H42z"/><path class="nose" d="M118 17.5c13 1.5 24 6 32 10.5-8 4.5-19 9-32 10.5z"/><text x="56" y="31.5">ALTIS</text>`;
+function openSpace() {
+  const space = $("#space"), w = $("#loading").clientWidth, h = $("#loading").clientHeight, small = w < 560;
+  const size = small ? .5 : .72, a = w / 2 - (small ? 34 : 70), b = h / 2 - (small ? 34 : 48);
+  const at = (n) => { const t = n / 24 * 2 * Math.PI - 2.4; return [w / 2 + a * Math.cos(t), h / 2 + b * Math.sin(t) * (.86 + .14 * Math.cos(3 * t))]; };
+  // 점들을 부드러운 곡선으로 잇습니다.
+  let path = `M${at(0)}`;
+  for (let n = 0; n < 24; n++) {
+    const [p, q, r, s] = [at(n - 1), at(n), at(n + 1), at(n + 2)];
+    path += `C${q[0] + (r[0] - p[0]) / 6} ${q[1] + (r[1] - p[1]) / 6} ${r[0] - (s[0] - q[0]) / 6} ${r[1] - (s[1] - q[1]) / 6} ${r}`;
+  }
+  const random = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+  const stars = Array.from({ length: small ? 34 : 60 }, (_, n) => {
+    const x = random(n + 1) * w, y = random(n + 101) * h, wait = `style="animation-delay:${-random(n + 201) * 2.4}s"`;
+    if (Math.abs(x - w / 2) < 100 && Math.abs(y - h / 2) < 44) return ""; // 글자 뒤는 비워 둡니다.
+    return n % 9 ? `<circle class="star" ${wait} cx="${x}" cy="${y}" r="${.8 + random(n + 301) * 1.3}"/>`
+      : `<path class="star spark" ${wait} d="M${x} ${y - 6}q.8 5.2 6 6-5.2.8-6 6-.8-5.2-6-6 5.2-.8 6-6z"/>`;
+  }).join("");
+  const spots = [[.2, .3], [.78, .24], [.7, .8], [.27, .76], [.52, .14]];
+  const parts = DRIFTING.map((d, n) => `<g transform="translate(${spots[n][0] * w - 24} ${spots[n][1] * h - 12})"><path class="part drift" style="animation-delay:${-n * 3.1}s" d="${d}"/></g>`).join("");
+  const planet = `<g transform="translate(${w * .86} ${h * .56}) scale(${small ? .55 : 1})"><circle class="planet" r="34"/><circle class="crater" cx="-10" cy="-9" r="7"/><circle class="crater" cx="12" cy="8" r="4.5"/><path class="ring" d="M-31-14C-58 2-62 16-44 17-16 19 40-6 52-22 58-31 46-33 30-17"/></g>`;
+  space.innerHTML = `${stars}${planet}${parts}<path id="course" d="${path}" fill="none"/>`;
+  const length = $("#course").getTotalLength(), time = `${(length / (small ? 240 : 420)).toFixed(2)}s`;
+  const trail = [[150, 1.5], [115, 2.5], [80, 3.5], [50, 5]].map(([long, wide]) => {
+    const l = long * (small ? .7 : 1);
+    return `<path class="trail" d="${path}" opacity=".16" stroke-width="${wide * (small ? .7 : 1)}" stroke-dasharray="${l} ${length - l}"><animate attributeName="stroke-dashoffset" from="${l}" to="${l - length}" dur="${time}" repeatCount="indefinite"/></path>`;
+  }).join("");
+  space.insertAdjacentHTML("beforeend", `${trail}<g><g transform="scale(${size}) translate(-62 -28)">${ROCKET}</g><animateMotion path="${path}" dur="${time}" rotate="auto" repeatCount="indefinite"/></g>`);
+  space.setCurrentTime(0);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) space.pauseAnimations();
+}
+
 function render() {
   const admin = !!saved.token;
   document.body.classList.toggle("admin", admin);
   $("#admin").hidden = admin;
   $("#logs").hidden = !admin;
-  if (searching && $("#loading").hidden) lookNext();
+  const leaving = searching && $("#loading").hidden;
+  document.body.classList.toggle("searching", searching);
   $("#loading").hidden = !searching;
+  if (leaving) { lookNext(); openSpace(); }
   if (!admin) $("#usage").hidden = true;
   $("#add").hidden = $("#leave").hidden = !admin;
   const words = $("#search").value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -597,7 +609,7 @@ function render() {
     return el("section", {}, el("h2", {}, p, el("span", { textContent: `물품 ${here.length}가지` })), el("ul", {}, ...here.map(row)));
   });
   if (!groups.length && searching) {
-    // 찾는 동안에는 위의 로켓만 보여 줍니다.
+    // 찾는 동안에는 로켓만 보여 줍니다.
   } else if (!groups.length) {
     const clear = el("button", { textContent: "검색과 필터 지우기", onclick: () => { $("#search").value = place = kind = ""; startSearch(); } });
     groups.push(el("div", { className: "empty" }, items.length ? words.length ? resting ? "오늘은 AI 검색을 다 썼어요. 부품 이름으로 찾아 주세요." : "찾는 물품이 없어요." : "조건에 맞는 물품이 없어요." : "아직 물품이 없어요.", ...(items.length ? [clear] : [])));
@@ -787,8 +799,6 @@ function startSearch() {
   nearby = [];
   lit = "";
   searching = $("#search").value.trim().length >= 2;
-  // 로켓이 앞의 답과 같은 높이를 차지해서 화면이 오르내리지 않습니다.
-  if (!$("#answer").hidden) $("#loading").style.minHeight = `${$("#answer").offsetHeight}px`;
   $("#answer").hidden = true;
   if (searching) searchTimer = setTimeout(findBest, 600);
   render();
