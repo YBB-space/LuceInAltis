@@ -1,11 +1,15 @@
 // 인두기 전원 장치. 사이트에서 사용 등록을 하면 릴레이가 켜집니다.
-// 보드: ESP32-C3 SuperMini (esp32 보드 패키지 4.0.0 이상)
+// 보드: ESP32-C3 SuperMini (esp32 보드 패키지 3.3 이상)
 #include <HTTPClient.h>
 #include <NetworkClientSecure.h>
 #include <WiFi.h>
 #include "secrets.h"
 
 const char* URL = "https://altis-parts.flash7-mission-relay.workers.dev/api/device";
+
+// esp32 보드 패키지에 들어 있는 인증서 목록. 접속한 곳이 진짜 서버인지 확인합니다.
+extern const uint8_t caStart[] asm("_binary_x509_crt_bundle_start");
+extern const uint8_t caEnd[] asm("_binary_x509_crt_bundle_end");
 
 // C3의 2, 8, 9번은 켜질 때 부팅 방식을 정하는 핀이라 릴레이에 쓰지 않습니다.
 const int RELAY_PIN = 3;    // 릴레이 모듈 S
@@ -58,7 +62,7 @@ void poll(NetworkClientSecure& client) {
 
 void network(void*) {
   NetworkClientSecure client;
-  client.useBuiltinCACertBundle();
+  client.setCACertBundle(caStart, caEnd - caStart);
   for (;;) {
     if (WiFi.status() == WL_CONNECTED) poll(client);
     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(POLL_MS));
