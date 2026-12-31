@@ -39,67 +39,98 @@ button:disabled { opacity: .5; cursor: default; }
 input, textarea { width: 100%; min-height: 44px; padding: 9px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
 h1, h2, p { margin: 0; }
 
-header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
-.bar { max-width: 1160px; margin: auto; padding: 12px 20px; display: grid; grid-template-columns: 180px 1fr auto; gap: 20px; align-items: center; }
-.bar h1 { font-size: 19px; }
-.bar-buttons { display: flex; gap: 8px; }
-#logs { display: block; margin: 0 0 12px auto; font-size: 14px; }
-#logs[hidden] { display: none; }
-.layout { max-width: 1160px; margin: auto; padding: 20px; display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; align-items: start; }
+.wrap { max-width: 1200px; margin: auto; padding: 0 24px; }
+header .wrap { display: flex; align-items: center; gap: 12px; min-height: 68px; }
+.home { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -6px; border-radius: 4px; }
+.home img { width: 30px; height: 30px; object-fit: contain; }
+.bar-buttons { display: flex; gap: 8px; margin-left: auto; }
+.bar-buttons button { font-size: 15px; }
 
-/* 서랍장처럼 보이는 위치 목록 */
-#drawers { position: sticky; top: 89px; display: grid; gap: 4px; }
-#drawers button { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 12px; }
-#drawers button b { font: 600 15px var(--mono); }
-#drawers button span { color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
-#drawers button[aria-pressed=true] { background: var(--raised); border-color: var(--accent); }
-#drawers button[aria-pressed=true] span { color: inherit; }
+/* 검색창은 화면을 내려도 위에 남습니다. */
+.intro { padding-top: 28px; }
+h1 { font-size: 40px; line-height: 1.15; letter-spacing: -.035em; font-weight: 600; }
+.finder { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 18px 0 16px; border-bottom: 1px solid transparent; }
+.finder label { position: relative; display: block; }
+.finder svg { position: absolute; left: 20px; top: 50%; translate: 0 -50%; width: 22px; height: 22px; fill: none; stroke: var(--soft); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+#search { min-height: 64px; padding: 0 20px 0 56px; font-size: 19px; background: var(--raised); border-radius: 6px; }
+#search:hover { border-color: rgba(232, 234, 225, .3); }
+#search:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+#search::placeholder { color: var(--soft); opacity: 1; }
+#search::-webkit-search-cancel-button { filter: grayscale(1) invert(.35); cursor: pointer; }
+.layout { padding-top: 12px; padding-bottom: 40px; display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: 32px; align-items: start; }
 
-#types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
-#types button { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 18px; }
-#types button[aria-pressed=true] { background: var(--raised); border-color: var(--accent); font-weight: 600; }
+/* 서랍장: 물품이 든 서랍에 불이 켜집니다. */
+#drawers { position: sticky; top: 114px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+#drawers button { position: relative; display: flex; justify-content: space-between; align-items: end; height: 68px; padding: 0 12px 9px; background: var(--raised); transition: background-color .15s, color .15s; }
+#drawers button::before { content: ""; position: absolute; top: 10px; left: 50%; translate: -50% 0; width: 34px; height: 5px; border-radius: 3px; background: var(--bg); border-bottom: 1px solid rgba(232, 234, 225, .2); }
+#drawers b { font: 600 21px/1.1 var(--mono); }
+#drawers small { font: 500 13px var(--mono); color: var(--soft); margin-left: 3px; letter-spacing: -.05em; }
+#drawers button > span:last-child { color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+#drawers .all { grid-column: 1 / -1; height: 48px; align-items: center; padding: 0 12px; font-weight: 600; }
+#drawers .all::before { content: none; }
+#drawers .none { opacity: .4; }
+#drawers button[aria-pressed=true] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); opacity: 1; }
+#drawers .all[aria-pressed=true] { box-shadow: none; border-color: rgba(232, 234, 225, .45); }
+#drawers .lit { background: var(--accent); border-color: var(--accent); color: var(--bg); opacity: 1; }
+#drawers .lit small, #drawers .lit > span:last-child { color: inherit; }
 
-#answer { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; margin-bottom: 16px; display: grid; gap: 10px; }
-button.best, button.other { cursor: pointer; }
-#answer .best { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 20px; align-items: center; }
-#answer .best:focus-visible, #answer .other:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 6px; }
-#answer .where { color: var(--accent); font: 600 32px/1.15 var(--mono); }
-#answer .what { display: grid; }
-#answer .what b { font-size: 18px; }
-#answer .others { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }
-#answer .other { min-height: 36px; display: inline-flex; align-items: center; padding: 4px 12px; background: none; border: 1px solid var(--line); border-radius: 4px; white-space: normal; text-align: left; font-size: 14px; }
+#types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px; }
+#types button { min-height: 40px; padding: 0 14px; font-size: 15px; border-radius: 20px; background: none; }
+#types button span { margin-left: 6px; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+#types button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+#types button[aria-pressed=true] span { color: inherit; }
 
-section { margin-bottom: 24px; }
-section h2 { font: 600 16px var(--mono); margin-bottom: 8px; }
-ul { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-li { display: grid; grid-template-columns: minmax(0, 1fr) 148px; align-items: center; gap: 12px; padding-right: 12px; }
-li + li { border-top: 1px solid var(--line); }
-.open { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 120px 130px; gap: 2px 16px; align-items: center; padding: 11px 0 11px 16px; min-height: 56px; }
+#answer { background: var(--accent); color: var(--bg); border-radius: 8px; padding: 20px 24px; margin-bottom: 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 20px; align-items: center; }
+#answer .best { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 24px; align-items: center; }
+button.best { cursor: pointer !important; }
+#answer .best:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 4px; }
+#answer .where { font: 600 60px/1 var(--mono); letter-spacing: -.06em; }
+#answer .where.long { font-size: 34px; }
+#answer .what { display: grid; gap: 2px; }
+#answer .what b { font-size: 22px; line-height: 1.25; }
+#answer .take { background: var(--bg); border-color: var(--bg); color: var(--ink); font-weight: 600; }
+#answer .take:hover { background: var(--raised); }
+#answer .others { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 15px; padding-top: 14px; border-top: 1px solid rgb(11 13 13 / .25); }
+#answer .others > span:first-child { margin-right: 6px; }
+#answer .other { min-height: 36px; display: inline-flex; align-items: center; padding: 4px 12px; background: none; border: 1px solid rgb(11 13 13 / .4); border-radius: 4px; white-space: normal; text-align: left; font-size: 14px; font-weight: 600; }
+
+section { margin-bottom: 32px; }
+section h2 { display: flex; align-items: baseline; gap: 10px; font: 600 20px var(--mono); padding-bottom: 10px; border-bottom: 1px solid rgba(232, 234, 225, .3); }
+section h2 span { color: var(--soft); font: 400 14px "Sora", "Noto Sans KR", sans-serif; }
+ul { list-style: none; margin: 0; padding: 0; }
+li { display: grid; grid-template-columns: minmax(0, 1fr) 148px; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
+@media (hover: hover) { li:hover { background: var(--panel); } }
+.open { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 2px 20px; align-items: center; padding: 13px 0 13px 12px; min-height: 68px; }
 button.open { cursor: pointer; }
 button.open:hover .name { color: var(--accent); }
 .open:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 6px; }
-.name { font-weight: 600; }
+.name { font-weight: 600; font-size: 17px; }
+.name small { font-weight: 400; font-size: 15px; color: var(--soft); margin-left: 8px; }
 .sub { color: var(--soft); font-size: 14px; }
+.about-item { grid-column: 1; }
+.slot { grid-column: 2; grid-row: 1 / span 3; font-size: 14px; }
 .note { grid-column: 1 / -1; }
 .qty { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
 .qty button { padding: 0; font-size: 20px; line-height: 1; }
-li.view { grid-template-columns: minmax(0, 1fr) 190px; }
-.use { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
-.use button { flex: none; font-size: 14px; padding: 0 12px; }
-.count { text-align: right; font: 600 16px var(--mono); }
+li.view { grid-template-columns: minmax(0, 1fr) 200px; }
+.use { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+.use button { flex: none; font-size: 14px; padding: 0 12px; background: none; }
+li:hover .use button { border-color: rgba(232, 234, 225, .4); }
+.use button:hover { border-color: var(--accent); }
+.count { text-align: right; font: 600 17px var(--mono); }
 .count.unknown { color: var(--soft); font: inherit; font-size: 14px; }
-.qty output { font: 600 16px var(--mono); font-variant-numeric: tabular-nums; }
+.qty output { font: 600 17px var(--mono); font-variant-numeric: tabular-nums; }
 .ask { width: 100%; font-size: 14px; padding: 0 8px; color: var(--soft); border-style: dashed; }
-.empty { padding: 48px 16px; text-align: center; color: var(--soft); display: grid; gap: 14px; justify-items: center; }
-footer { display: flex; gap: 4px; justify-content: flex-end; }
+.empty { padding: 64px 16px; text-align: center; color: var(--soft); display: grid; gap: 14px; justify-items: center; }
+footer { display: flex; justify-content: flex-end; }
 
 dialog { width: min(560px, 100%); max-height: 100dvh; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); padding: 22px; }
 #login { width: min(360px, 100%); }
 #use { width: min(420px, 100%); }
 .about { color: var(--soft); font-size: 14px; margin: 14px 0 0; }
-.promise { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin-bottom: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; align-items: center; }
-.promise .where { color: var(--accent); font: 600 28px/1.15 var(--mono); max-width: 5ch; }
-.promise .motto { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 10px; }
+.promise { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin-bottom: 16px; display: grid; gap: 4px; }
+.promise .where { color: var(--accent); font: 600 28px/1.15 var(--mono); }
+.promise .motto { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; }
 #log-list { max-height: 60dvh; overflow-y: auto; }
 #log-list li { padding: 10px 14px; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
 #log-list time { color: var(--soft); font-size: 14px; }
@@ -118,41 +149,69 @@ textarea { resize: vertical; }
 #toast { position: fixed; left: 50%; bottom: 22px; translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: 12px; background: var(--ink); color: var(--bg); padding: 8px 10px 8px 18px; border-radius: 6px; min-height: 48px; max-width: calc(100vw - 32px); }
 #toast button { background: none; border-color: currentColor; color: inherit; min-height: 36px; padding: 0 12px; }
 
-@media (max-width: 760px) {
-  .bar { grid-template-columns: 1fr auto; gap: 10px 12px; padding: 10px 16px; }
-  .bar input { grid-column: 1 / -1; grid-row: 2; }
-  .bar input::placeholder { font-size: 14px; }
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 16px 24px; }
-  #drawers { position: static; display: flex; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; gap: 6px; }
-  #drawers button { flex: none; gap: 8px; }
-  #types { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 14px; padding: 2px 16px; }
+@media (max-width: 820px) {
+  .wrap { padding: 0 16px; }
+  header .wrap { min-height: 60px; gap: 8px; }
+  .bar-buttons { gap: 6px; }
+  .bar-buttons button { padding: 0 12px; font-size: 14px; }
+  .intro { padding-top: 12px; }
+  h1 { font-size: 28px; }
+  .finder { padding: 12px 0; }
+  .finder svg { left: 14px; width: 20px; height: 20px; }
+  #search { min-height: 54px; padding: 0 12px 0 42px; font-size: 16px; }
+  #search::placeholder { font-size: 14px; letter-spacing: -.03em; }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 4px; padding-bottom: 24px; }
+  /* 휴대폰에서는 찾은 답이 서랍장보다 먼저 보입니다. */
+  main { display: contents; }
+  #answer { order: -1; }
+  #answer, #types { margin-bottom: 0; }
+  #drawers { position: static; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; padding: 6px; }
+  #drawers button { height: 56px; padding: 0 7px 7px; min-width: 0; }
+  #drawers button::before { top: 8px; width: 22px; height: 4px; }
+  #drawers b { font-size: 17px; }
+  #drawers small { display: none; }
+  #drawers button > span:last-child { font-size: 13px; }
+  #drawers .all { height: 44px; }
+  #types { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; scrollbar-width: none; }
   #types button { flex: none; }
-  li { grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; padding-right: 8px; }
+  #answer { padding: 16px; grid-template-columns: minmax(0, 1fr); }
+  #answer .best { gap: 4px 16px; }
+  #answer .where { font-size: 48px; }
+  #answer .where.long { font-size: 26px; }
+  #answer .what b { font-size: 18px; }
+  li { grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; }
   li.view { grid-template-columns: minmax(0, 1fr) auto; }
   .use { gap: 10px; }
   .use .unknown { max-width: 3em; line-height: 1.3; }
-  .open { grid-template-columns: minmax(0, 1fr); padding-left: 14px; }
+  .open { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+  .slot, .about-item { grid-column: 1; grid-row: auto; }
   .sub:empty { display: none; }
   .qty { grid-template-columns: 40px 1fr 40px; }
-  dialog { margin: auto 0 0; max-width: 100%; width: 100%; border-radius: 6px 6px 0 0; padding: 18px 16px; }
+  dialog { margin: auto 0 0; max-width: 100%; width: 100% !important; border-radius: 8px 8px 0 0; padding: 20px 16px; }
 }
+@media (max-width: 370px) { #search::placeholder { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 <div id="app">
-  <header><div class="bar">
-    <h1>전자팀 물품</h1>
-    <input id="search" type="search" placeholder="마음껏 입력하면 AI가 다 찾아요. 예: 가장 비싼 거" aria-label="물품 찾기">
+  <header><div class="wrap">
+    <a class="home" href="../" aria-label="ALTIS 홈페이지"><img src="../assets/images/altis_logo.png" alt=""></a>
     <div class="bar-buttons">
       <button id="admin">관리자</button>
+      <button id="logs" hidden>이용 기록</button>
       <button id="leave" hidden>관리자 나가기</button>
       <button id="add" class="primary" hidden>물품 추가</button>
     </div>
   </div></header>
-  <div class="layout">
+  <div class="wrap intro"><h1>전자팀 물품</h1></div>
+  <div class="finder"><div class="wrap">
+    <label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <input id="search" type="search" placeholder="마음껏 입력하면 AI가 다 찾아요. 예: 가장 비싼 거" aria-label="물품 찾기" autocomplete="off"></label>
+  </div></div>
+  <div class="wrap layout">
     <nav id="drawers" aria-label="보관 위치"></nav>
     <main>
-      <button id="logs" hidden>이용 기록</button>
       <div id="answer" aria-live="polite" hidden></div>
       <div id="types" role="group" aria-label="종류"></div>
       <div id="list"></div>
@@ -240,13 +299,14 @@ const $ = (s, root = document) => root.querySelector(s);
 const sort = (list) => list.sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
 const uniq = (list) => sort([...new Set(list.filter(Boolean))]);
 const saved = { get token() { return sessionStorage.getItem("altis-parts-token") || ""; }, set token(t) { t ? sessionStorage.setItem("altis-parts-token", t) : sessionStorage.removeItem("altis-parts-token"); } };
-let items = [], place = "", kind = "", editing = null, toastTimer, searchTimer, searchRun = 0, searching = false, nearby = [];
+let items = [], place = "", kind = "", editing = null, toastTimer, searchTimer, searchRun = 0, searching = false, nearby = [], lit = "";
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
   return node;
 }
+const KINDS = { Sensor: "센서", MCU: "MCU", SBC: "소형 컴퓨터", RES: "저항", CAP: "콘덴서", BAT: "배터리", "Cable / Uploader": "케이블·업로더", Others: "기타" };
 const title = (i) => i.name || i.value;
 const spec = (i) => [i.size, i.name && i.value].filter(Boolean).join(" · ");
 
@@ -295,7 +355,10 @@ function put(item) {
 }
 
 function toggle(label, count, on, click, mono) {
-  const b = el("button", { onclick: click }, mono ? el("b", { textContent: label }) : label);
+  // "A(01~10)"처럼 긴 위치는 괄호 안을 작게 씁니다.
+  const [, main, extra] = /^([^(]+)(?:\((.*)\))?$/.exec(label) || [0, label];
+  const b = el("button", { onclick: click }, mono ? el("span", {}, el("b", { textContent: main }), extra ? el("small", { textContent: extra }) : "") : label);
+  if (mono) b.setAttribute("aria-label", `${label}, ${count}개`);
   if (count !== undefined) b.append(el("span", { textContent: count }));
   b.setAttribute("aria-pressed", on);
   return b;
@@ -318,13 +381,24 @@ function render() {
   const count = (p) => found.filter((i) => !p || i.location === p).length;
   $("#drawers").replaceChildren(
     toggle("전체", count(""), !place, () => { place = ""; render(); }),
-    ...places.map((p) => toggle(p, count(p), place === p, () => { place = place === p ? "" : p; render(); }, true)));
-  const kinds = uniq(items.map((i) => i.type));
-  $("#types").replaceChildren(...kinds.map((k) => toggle(k, undefined, kind === k, () => { kind = kind === k ? "" : k; render(); })));
+    ...places.map((p) => {
+      const n = count(p);
+      const b = toggle(p, n, place === p, () => { place = place === p ? "" : p; render(); }, true);
+      b.className = p === lit ? "lit" : n ? "" : "none";
+      return b;
+    }));
+  $("#drawers button").className = "all";
+  const order = Object.keys(KINDS);
+  const rank = (k) => (order.indexOf(k) < 0 ? order.length - 1.5 : order.indexOf(k));
+  const kinds = uniq(items.map((i) => i.type)).sort((a, b) => rank(a) - rank(b));
+  $("#types").replaceChildren(...kinds.map((k) => toggle(KINDS[k] || k, items.filter((i) => i.type === k).length, kind === k, () => { kind = kind === k ? "" : k; render(); })));
 
   const shown = found.filter((i) => !place || i.location === place);
   const groups = uniq(shown.map((i) => i.location)).map((p) =>
-    el("section", {}, el("h2", { textContent: p }), el("ul", {}, ...shown.filter((i) => i.location === p).map(row))));
+    {
+    const here = shown.filter((i) => i.location === p);
+    return el("section", {}, el("h2", {}, p, el("span", { textContent: `물품 ${here.length}가지` })), el("ul", {}, ...here.map(row)));
+  });
   if (!groups.length && searching) {
     groups.push(el("div", { className: "empty" }, "AI가 찾고 있어요…"));
   } else if (!groups.length) {
@@ -337,9 +411,9 @@ function render() {
 function row(i) {
   const admin = !!saved.token;
   const open = el(admin ? "button" : "div", { className: "open", onclick: admin ? () => edit(i) : null },
-    el("span", { className: "name", textContent: title(i) }),
-    el("span", { className: "sub", textContent: spec(i) }),
-    el("span", { className: "sub", textContent: i.slot && `칸 ${i.slot}` }));
+    el("span", { className: "name" }, title(i), spec(i) ? el("small", { textContent: spec(i) }) : ""),
+    el("span", { className: "sub slot", textContent: i.slot && `칸 ${i.slot}` }),
+    el("span", { className: "sub about-item", textContent: i.tags.split(",").slice(0, 3).map((t) => t.trim()).filter(Boolean).join(", ") }));
   if (i.note) open.append(el("span", { className: "sub note", textContent: i.note }));
   let qty;
   if (!admin) {
@@ -494,6 +568,7 @@ function startSearch() {
   clearTimeout(searchTimer);
   searchRun++;
   nearby = [];
+  lit = "";
   searching = $("#search").value.trim().length >= 2;
   $("#answer").hidden = true;
   if (searching) searchTimer = setTimeout(findBest, 600);
@@ -513,6 +588,7 @@ async function findBest() {
   if (run !== searchRun) return;
   searching = false;
   const [best, ...rest] = found.results;
+  lit = best?.location || "";
   $("#answer").hidden = !best;
   nearby = found.results.map((i) => i.id);
   render();
@@ -522,9 +598,10 @@ async function findBest() {
   const amount = best.qty === null ? "수량 미입력" : `${best.qty.toLocaleString()}개`;
   $("#answer").replaceChildren(
     el(tag, { className: "best", onclick: open(best) },
-      el("span", { className: "where", textContent: best.location }),
+      el("span", { className: best.location.length > 3 ? "where long" : "where", textContent: best.location }),
       el("span", { className: "what" }, el("b", { textContent: title(best) }), el("span", { textContent: [best.slot && `칸 ${best.slot}`, spec(best), amount].filter(Boolean).join(" · ") }))),
-    ...(rest.length ? [el("div", { className: "others" }, "이것도 비슷해요", ...rest.map((i) => el(tag, { className: "other", textContent: `${title(i)} · ${i.location}`, onclick: open(i) })))] : []));
+    ...(saved.token ? [] : [el("button", { className: "take", textContent: "이용 등록", onclick: () => use(best) })]),
+    ...(rest.length ? [el("div", { className: "others" }, el("span", { textContent: "이것도 있어요" }), ...rest.map((i) => el(tag, { className: "other", textContent: `${title(i)} · ${i.location}`, onclick: open(i) })))] : []));
 }
 
 function download(name, lines) {
