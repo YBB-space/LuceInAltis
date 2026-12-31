@@ -139,6 +139,26 @@ async function addUseLog(request, env) {
   return json({ ok: true }, 201);
 }
 
+// 문의할 관리자. 누구나 볼 수 있고 관리자만 바꿉니다.
+async function readContact(env) {
+  const { results } = await env.DB.prepare("SELECT name, value FROM settings WHERE name IN ('admin_name', 'admin_contact')").all();
+  const saved = Object.fromEntries(results.map((row) => [row.name, row.value]));
+  return json({ name: saved.admin_name || "", contact: saved.admin_contact || "" });
+}
+
+async function saveContact(request, env) {
+  const body = await readBody(request);
+  const name = String(body.name ?? "").trim();
+  const contact = String(body.contact ?? "").trim();
+  if (!name) throw new HttpError(400, "관리자 이름을 적어 주세요.");
+  if (name.length > 100 || contact.length > 200) throw new HttpError(400, "이름은 100자, 연락 방법은 200자까지 쓸 수 있어요.");
+  await env.DB
+    .prepare("INSERT INTO settings (name, value) VALUES ('admin_name', ?), ('admin_contact', ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value")
+    .bind(name, contact)
+    .run();
+  return json({ name, contact });
+}
+
 async function limit(limiter, request) {
   const { success } = await limiter.limit({ key: request.headers.get("CF-Connecting-IP") || "local" });
   if (!success) throw new HttpError(429, "요청이 너무 많아요. 1분 뒤에 다시 해 주세요.");
@@ -159,6 +179,8 @@ async function handleApi(request, env, ctx, url) {
     return addUseLog(request, env);
   }
 
+  if (url.pathname === "/api/contact" && request.method === "GET") return readContact(env);
+
   // 여기부터는 관리자만 할 수 있습니다. 비밀번호를 정하기 전에는 아무도 고칠 수 없습니다.
   const password = env.TEAM_PASSWORD || "";
   if (password.length < MIN_PASSWORD) {
@@ -172,6 +194,7 @@ async function handleApi(request, env, ctx, url) {
     return json({ token: `${expires}.${await sign(password, `session:${expires}`)}` });
   }
   if (!(await isLoggedIn(request, password))) throw new HttpError(401, "관리자 모드가 꺼졌어요. 비밀번호를 다시 입력해 주세요.");
+  if (url.pathname === "/api/contact" && request.method === "PUT") return saveContact(request, env);
   if (url.pathname === "/api/usage" && request.method === "GET") return json(await aiUsage(env.DB));
   if (url.pathname === "/api/logs" && request.method === "GET") {
     const { results } = await env.DB.prepare("SELECT id, item_name, location, person, qty, note, created_at FROM use_logs ORDER BY id DESC LIMIT 1000").all();
