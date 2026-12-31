@@ -74,14 +74,24 @@ body:has(dialog[open]) { overflow: hidden; }
 #kind { flex: none; min-height: 40px; padding: 0 34px 0 14px; border: 0; border-radius: 10px; font-size: 14px; cursor: pointer; appearance: none; background: var(--fill) linear-gradient(45deg, transparent 50%, var(--soft) 50%) calc(100% - 18px) 18px / 5px 5px no-repeat; background-image: linear-gradient(45deg, transparent 50%, var(--soft) 50%), linear-gradient(-45deg, transparent 50%, var(--soft) 50%); background-position: calc(100% - 18px) 18px, calc(100% - 13px) 18px; background-size: 5px 5px; }
 #kind option { background: var(--field); color: var(--ink); }
 
-/* 찾는 동안 실제 서랍을 하나씩 열어 봅니다. */
-#loading { min-height: 152px; border-radius: 20px; padding: 24px 28px; margin-bottom: 24px; background: var(--search); display: flex; align-items: center; gap: 28px; }
-#loading .cabinet { flex: none; display: grid; grid-template-columns: repeat(5, 40px); gap: 6px; }
-#loading i { height: 34px; border-radius: 7px; background: var(--fill-more); color: var(--soft); display: grid; place-items: center; font-size: 12px; font-weight: 600; font-style: normal; transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), background .2s, color .2s; }
-#loading i.out { background: var(--accent); color: var(--bg); transform: translateY(-5px) scale(1.12); }
-#loading p { min-width: 0; }
-#loading b { display: block; font-size: 18px; }
-#loading span { display: block; color: var(--soft); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 찾는 동안 로켓이 실제 보관 위치를 하나씩 들릅니다. */
+#loading { min-height: 152px; border-radius: 20px; padding: 24px 28px; margin-bottom: 24px; background: var(--search); display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+#loading p { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+#loading b { flex: none; font-size: 18px; }
+#loading span { min-width: 0; color: var(--soft); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#loading .rocket { position: relative; left: 5%; width: 68px; margin-left: -34px; transition: left .34s cubic-bezier(.45, 0, .3, 1); }
+#loading .rocket svg { display: block; overflow: visible; }
+#loading .rocket.back svg { transform: scaleX(-1); }
+#loading .hull { fill: var(--ink); }
+#loading .fin { fill: var(--accent); }
+#loading .band { fill: var(--search); }
+#loading .flame { fill: #f0a63a; transform-origin: 15px 14px; animation: burn .12s infinite alternate; }
+@keyframes burn { from { transform: scaleX(.45); } }
+#loading .stops { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 8px; border-top: 2px solid var(--line); }
+#loading i { position: relative; padding-top: 9px; text-align: center; font-size: 13px; font-weight: 600; font-style: normal; color: var(--soft); transition: color .2s; }
+#loading i::before { content: ""; position: absolute; top: -6px; left: calc(50% - 5px); width: 10px; height: 10px; border-radius: 50%; background: var(--fill-more); transition: background .2s; }
+#loading i.out { color: var(--accent); }
+#loading i.out::before { background: var(--accent); }
 
 #answer { background: var(--answer); border-radius: 20px; padding: 24px 28px; margin-bottom: 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 20px; align-items: center; }
 #answer .best { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 24px; align-items: center; }
@@ -202,9 +212,10 @@ textarea { resize: vertical; }
   #drawers { flex-basis: 100%; margin: 0 -18px; padding: 0 18px; border-bottom: 1px solid var(--line); }
   #drawers button { padding: 0 9px; }
   #answer { padding: 20px; grid-template-columns: minmax(0, 1fr); border-radius: 18px; }
-  #loading { padding: 20px; gap: 18px; border-radius: 18px; }
-  #loading .cabinet { grid-template-columns: repeat(5, 28px); gap: 5px; }
-  #loading i { height: 28px; font-size: 10px; }
+  #loading { padding: 20px 14px; border-radius: 18px; }
+  #loading p { padding: 0 6px; }
+  #loading .rocket { width: 54px; margin-left: -27px; }
+  #loading i { font-size: 12px; }
   #answer .best { gap: 4px 18px; }
   #answer .where { font-size: 46px; }
   #answer .where.long { font-size: 24px; }
@@ -214,9 +225,21 @@ textarea { resize: vertical; }
   .use .unknown { max-width: 3em; line-height: 1.3; }
   .qty { grid-template-columns: 40px 1fr 40px; }
   #kind { font-size: 16px; }
-  dialog { margin: auto 0 0; max-width: 100%; width: 100% !important; border-radius: 20px 20px 0 0; padding: 24px 18px; }
-  /* 글을 쓰는 창은 위에서부터 화면을 꽉 채워, 키보드가 올라와도 움직이지 않습니다. */
-  #use, #editor, #login { inset: 0; margin: 0; height: 100%; max-height: none; border-radius: 0; padding-bottom: 45vh; }
+  /* 창은 위쪽에 카드로 띄워, 키보드가 올라와도 가려지거나 움직이지 않습니다. */
+  dialog { inset: 12px 12px auto; margin: 0; width: auto !important; max-width: none; max-height: calc(100dvh - 24px); border-radius: 24px; padding: 24px 20px 20px; }
+  dialog label input, dialog label textarea { min-height: 50px; border-radius: 12px; background: var(--search); border-color: transparent; }
+  dialog .actions { flex-wrap: nowrap; }
+  dialog .actions button { flex: 1; min-height: 52px; border-radius: 14px; }
+  dialog .actions .primary { flex: 2; }
+  dialog .actions .danger { flex: none; margin: 0; }
+  #use .fields { grid-template-columns: minmax(0, 1fr) 96px; gap: 14px 10px; }
+  #use .where { font-size: 30px; }
+  .promise { border: 0; padding: 4px 0 6px; }
+  .promise .motto { font-size: 27px; }
+  #done .shelf { border-radius: 14px; }
+  #done button { min-height: 52px; border-radius: 14px; }
+  /* 물품 수정은 길어서 화면을 채우고 안에서 넘겨 봅니다. */
+  #editor { inset: 0; height: 100%; max-height: none; border-radius: 0; padding-bottom: 45vh; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
@@ -241,8 +264,19 @@ textarea { resize: vertical; }
   <div class="wrap layout">
     <main>
       <div id="loading" role="status" hidden>
-        <div class="cabinet" aria-hidden="true"></div>
         <p><b>찾고 있어요</b><span aria-hidden="true"></span></p>
+        <div class="route" aria-hidden="true">
+          <div class="rocket">
+            <svg viewBox="0 0 76 28">
+              <path class="flame" d="M15 10.5 1 14l14 3.5z"/>
+              <path class="fin" d="M15 10 11 1h7l10 9zM15 18l-4 9h7l10-9z"/>
+              <path class="hull" d="M14 9.5h40v9H14z"/>
+              <path class="fin" d="M54 9.5c9 0 16 2 21 4.5-5 2.5-12 4.5-21 4.5z"/>
+              <path class="band" d="M34 9.5h3v9h-3z"/>
+            </svg>
+          </div>
+          <div class="stops"></div>
+        </div>
       </div>
       <div id="answer" aria-live="polite" hidden></div>
       <div class="filters"><nav id="drawers" aria-label="보관 위치"></nav><select id="kind" aria-label="종류"></select></div>
@@ -469,25 +503,29 @@ function toggle(label, count, on, click, mono) {
   return b;
 }
 
-let drawer = 0;
-function openDrawer() {
+let drawer = -1, heading = 1;
+function visitNext() {
   const places = [...new Set(items.map((i) => i.location).filter(Boolean))].sort((a, b) => a.localeCompare(b, "en", { numeric: true })).slice(0, 10);
-  const cabinet = $("#loading .cabinet");
-  if (cabinet.children.length !== places.length) cabinet.replaceChildren(...places.map((name) => el("i", {}, name.replace(/\(.*/, ""))));
+  const stops = $("#loading .stops");
+  if (stops.children.length !== places.length) stops.replaceChildren(...places.map((name) => el("i", {}, name.replace(/\(.*/, ""))));
   if (!places.length) return;
-  drawer = (drawer + 1) % places.length;
-  [...cabinet.children].forEach((box, n) => box.classList.toggle("out", n === drawer));
+  // 끝에 닿으면 방향을 돌려 되돌아옵니다.
+  if (drawer + heading < 0 || drawer + heading >= places.length) heading = -heading;
+  drawer = Math.max(0, Math.min(places.length - 1, drawer + heading));
+  $("#loading .rocket").classList.toggle("back", heading < 0);
+  $("#loading .rocket").style.left = `${(drawer + .5) / places.length * 100}%`;
+  [...stops.children].forEach((box, n) => box.classList.toggle("out", n === drawer));
   const inside = items.filter((i) => i.location === places[drawer]);
   $("#loading span").textContent = title(inside[Math.floor(Math.random() * inside.length)]);
 }
-setInterval(() => { if (searching) openDrawer(); }, 280);
+setInterval(() => { if (searching) visitNext(); }, 380);
 
 function render() {
   const admin = !!saved.token;
   document.body.classList.toggle("admin", admin);
   $("#admin").hidden = admin;
   $("#logs").hidden = !admin;
-  if (searching && $("#loading").hidden) openDrawer();
+  if (searching && $("#loading").hidden) visitNext();
   $("#loading").hidden = !searching;
   if (!admin) $("#usage").hidden = true;
   $("#add").hidden = $("#leave").hidden = !admin;
@@ -522,7 +560,7 @@ function render() {
     return el("section", {}, el("h2", {}, p, el("span", { textContent: `물품 ${here.length}가지` })), el("ul", {}, ...here.map(row)));
   });
   if (!groups.length && searching) {
-    // 찾는 동안에는 위의 서랍만 보여 줍니다.
+    // 찾는 동안에는 위의 로켓만 보여 줍니다.
   } else if (!groups.length) {
     const clear = el("button", { textContent: "검색과 필터 지우기", onclick: () => { $("#search").value = place = kind = ""; startSearch(); } });
     groups.push(el("div", { className: "empty" }, items.length ? words.length ? resting ? "오늘은 AI 검색을 다 썼어요. 부품 이름으로 찾아 주세요." : "찾는 물품이 없어요." : "조건에 맞는 물품이 없어요." : "아직 물품이 없어요.", ...(items.length ? [clear] : [])));
@@ -712,7 +750,7 @@ function startSearch() {
   nearby = [];
   lit = "";
   searching = $("#search").value.trim().length >= 2;
-  // 서랍 그림이 앞의 답과 같은 높이를 차지해서 화면이 오르내리지 않습니다.
+  // 로켓 그림이 앞의 답과 같은 높이를 차지해서 화면이 오르내리지 않습니다.
   if (!$("#answer").hidden) $("#loading").style.minHeight = `${$("#answer").offsetHeight}px`;
   $("#answer").hidden = true;
   if (searching) searchTimer = setTimeout(findBest, 600);
