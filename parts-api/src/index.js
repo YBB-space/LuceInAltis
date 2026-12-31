@@ -118,19 +118,42 @@ async function handleItems(request, env, ctx, path) {
   return json(row);
 }
 
+// 이용 등록은 기록만 남기고 재고 수량은 건드리지 않습니다.
+async function addUseLog(request, env) {
+  const body = await readBody(request);
+  const person = String(body.person ?? "").trim();
+  const note = String(body.note ?? "").trim();
+  const qty = Number(body.qty);
+  if (!person) throw new HttpError(400, "이름을 입력해 주세요.");
+  if (person.length > 40 || note.length > 200) throw new HttpError(400, "이름은 40자, 용도는 200자까지 쓸 수 있어요.");
+  if (!Number.isInteger(qty) || qty < 1 || qty > 1e6) throw new HttpError(400, "수량은 1 이상의 정수로 입력해 주세요.");
+  const row = await env.DB
+    .prepare(`INSERT INTO use_logs (item_id, item_name, location, person, qty, note)
+              SELECT id, CASE WHEN name = '' THEN value ELSE name END, location, ?, ?, ? FROM items WHERE id = ? AND deleted_at IS NULL RETURNING id`)
+    .bind(person, qty, note, Number(body.item_id) || 0)
+    .first();
+  if (!row) throw new HttpError(404, "이미 삭제된 물품이에요.");
+  return json({ ok: true }, 201);
+}
+
 async function limit(limiter, request) {
   const { success } = await limiter.limit({ key: request.headers.get("CF-Connecting-IP") || "local" });
   if (!success) throw new HttpError(429, "요청이 너무 많아요. 1분 뒤에 다시 해 주세요.");
 }
 
 async function handleApi(request, env, ctx, url) {
-  // 보기와 검색은 누구나 할 수 있습니다.
+  // 보기와 검색, 이용 등록은 누구나 할 수 있습니다.
   if (url.pathname === "/api/items" && request.method === "GET") return handleItems(request, env, ctx, url.pathname);
   if (url.pathname === "/api/search" && request.method === "POST") {
     await limit(env.SEARCH_LIMIT, request);
     const text = String((await readBody(request)).query ?? "").trim().slice(0, 200);
     if (!text) throw new HttpError(400, "찾는 물품을 입력해 주세요.");
     return json(await search(env, text, COLUMNS));
+  }
+
+  if (url.pathname === "/api/logs" && request.method === "POST") {
+    await limit(env.LOG_LIMIT, request);
+    return addUseLog(request, env);
   }
 
   // 여기부터는 관리자만 할 수 있습니다. 비밀번호를 정하기 전에는 아무도 고칠 수 없습니다.
@@ -146,6 +169,10 @@ async function handleApi(request, env, ctx, url) {
     return json({ token: `${expires}.${await sign(password, `session:${expires}`)}` });
   }
   if (!(await isLoggedIn(request, password))) throw new HttpError(401, "관리자 모드가 꺼졌어요. 비밀번호를 다시 입력해 주세요.");
+  if (url.pathname === "/api/logs" && request.method === "GET") {
+    const { results } = await env.DB.prepare("SELECT id, item_name, location, person, qty, note, created_at FROM use_logs ORDER BY id DESC LIMIT 1000").all();
+    return json(results);
+  }
   return handleItems(request, env, ctx, url.pathname);
 }
 

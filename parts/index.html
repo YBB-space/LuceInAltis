@@ -42,7 +42,10 @@ h1, h2, p { margin: 0; }
 header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
 .bar { max-width: 1160px; margin: auto; padding: 12px 20px; display: grid; grid-template-columns: 180px 1fr auto; gap: 20px; align-items: center; }
 .bar h1 { font-size: 19px; }
-.actions { display: flex; gap: 8px; }
+.bar-buttons { display: flex; gap: 8px; }
+#hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; min-height: 44px; color: var(--soft); font-size: 14px; }
+#hint[hidden] { display: none; }
+#hint button { font-size: 14px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; padding: 0 8px; }
 .layout { max-width: 1160px; margin: auto; padding: 20px; display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; align-items: start; }
 
 /* 서랍장처럼 보이는 위치 목록 */
@@ -81,7 +84,10 @@ button.open:hover .name { color: var(--accent); }
 .note { grid-column: 1 / -1; }
 .qty { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
 .qty button { padding: 0; font-size: 20px; line-height: 1; }
-.count { text-align: right; padding-right: 8px; font: 600 16px var(--mono); }
+li.view { grid-template-columns: minmax(0, 1fr) 190px; }
+.use { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.use button { flex: none; font-size: 14px; padding: 0 12px; }
+.count { text-align: right; font: 600 16px var(--mono); }
 .count.unknown { color: var(--soft); font: inherit; font-size: 14px; }
 .qty output { font: 600 16px var(--mono); font-variant-numeric: tabular-nums; }
 .ask { width: 100%; font-size: 14px; padding: 0 8px; color: var(--soft); border-style: dashed; }
@@ -90,6 +96,14 @@ footer { display: flex; gap: 4px; justify-content: flex-end; }
 
 dialog { width: min(560px, 100%); max-height: 100dvh; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); padding: 22px; }
 #login { width: min(360px, 100%); }
+#use { width: min(420px, 100%); }
+.about { color: var(--soft); font-size: 14px; margin: 14px 0 0; }
+.promise { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin-bottom: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; align-items: center; }
+.promise .where { color: var(--accent); font: 600 28px/1.15 var(--mono); max-width: 5ch; }
+.promise .motto { grid-column: 1 / -1; font-weight: 600; border-top: 1px solid var(--line); padding-top: 10px; }
+#log-list { max-height: 60dvh; overflow-y: auto; }
+#log-list li { padding: 10px 14px; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+#log-list time { color: var(--soft); font-size: 14px; }
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog h2 { font-size: 20px; margin-bottom: 16px; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -114,6 +128,9 @@ textarea { resize: vertical; }
   #types { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 14px; padding: 2px 16px; }
   #types button { flex: none; }
   li { grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; padding-right: 8px; }
+  li.view { grid-template-columns: minmax(0, 1fr) auto; }
+  .use { gap: 10px; }
+  .use .unknown { max-width: 3em; line-height: 1.3; }
   .open { grid-template-columns: minmax(0, 1fr); padding-left: 14px; }
   .sub:empty { display: none; }
   .qty { grid-template-columns: 40px 1fr 40px; }
@@ -125,8 +142,8 @@ textarea { resize: vertical; }
 <div id="app">
   <header><div class="bar">
     <h1>전자팀 물품</h1>
-    <input id="search" type="search" placeholder="뭐 찾으세요? 예: 기압 센서" aria-label="물품 찾기">
-    <div class="actions">
+    <input id="search" type="search" placeholder="마음껏 입력하세요. AI가 다 찾아드려요" aria-label="물품 찾기">
+    <div class="bar-buttons">
       <button id="admin">관리자</button>
       <button id="leave" hidden>관리자 나가기</button>
       <button id="add" class="primary" hidden>물품 추가</button>
@@ -135,6 +152,7 @@ textarea { resize: vertical; }
   <div class="layout">
     <nav id="drawers" aria-label="보관 위치"></nav>
     <main>
+      <div id="hint"><span id="example">예를 들면 <button class="quiet">가장 비싼 거</button></span><button id="logs" class="quiet" hidden>이용 기록</button></div>
       <div id="answer" aria-live="polite" hidden></div>
       <div id="types" role="group" aria-label="종류"></div>
       <div id="list"></div>
@@ -155,6 +173,37 @@ textarea { resize: vertical; }
       <button class="primary">켜기</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="use" aria-labelledby="use-title">
+  <form novalidate>
+    <h2 id="use-title">이용 등록</h2>
+    <div class="promise">
+      <span class="where"></span>
+      <p><b></b><br>잘 사용하고, 무조건 원래 위치에 돌려놔 주세요.</p>
+      <p class="motto">알티스의 자산이자 당신의 자산입니다.</p>
+    </div>
+    <div class="fields">
+      <label>이름<input name="person" maxlength="40" autocomplete="name"></label>
+      <label>수량<input name="qty" type="number" inputmode="numeric" min="1" step="1"></label>
+      <label class="wide">용도 (선택)<input name="note" maxlength="200" autocomplete="off" placeholder="예: 비행 컴퓨터 테스트"></label>
+    </div>
+    <p class="about">누가 썼는지만 남고 재고 수량은 그대로예요. 기록은 관리자만 볼 수 있어요.</p>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="use-cancel">닫기</button>
+      <button class="primary" id="use-save">등록</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="log" aria-labelledby="log-title">
+  <h2 id="log-title">이용 기록</h2>
+  <div id="log-list"></div>
+  <div class="actions">
+    <button id="log-export" class="quiet">엑셀용 파일(CSV) 받기</button>
+    <button id="log-close">닫기</button>
+  </div>
 </dialog>
 
 <dialog id="editor" aria-labelledby="editor-title">
@@ -255,6 +304,8 @@ function toggle(label, count, on, click, mono) {
 function render() {
   const admin = !!saved.token;
   $("#admin").hidden = admin;
+  $("#logs").hidden = !admin;
+  $("#hint").hidden = !!$("#search").value.trim();
   $("#add").hidden = $("#leave").hidden = !admin;
   const words = $("#search").value.toLowerCase().split(/\s+/).filter(Boolean);
   let found = items.filter((i) => {
@@ -293,7 +344,9 @@ function row(i) {
   if (i.note) open.append(el("span", { className: "sub note", textContent: i.note }));
   let qty;
   if (!admin) {
-    qty = el("span", { className: i.qty === null ? "count unknown" : "count", textContent: i.qty === null ? "수량 미입력" : `${i.qty.toLocaleString()}개` });
+    const button = el("button", { textContent: "이용 등록", onclick: () => use(i) });
+    button.setAttribute("aria-label", `${title(i)} 이용 등록`);
+    qty = el("div", { className: "use" }, el("span", { className: i.qty === null ? "count unknown" : "count", textContent: i.qty === null ? "수량 미입력" : `${i.qty.toLocaleString()}개` }), button);
   } else if (i.qty === null) {
     qty = el("button", { className: "ask", textContent: "수량 입력", onclick: () => edit(i, "qty") });
     qty.setAttribute("aria-label", `${title(i)} 수량 입력`);
@@ -306,7 +359,7 @@ function row(i) {
     };
     qty = el("div", { className: "qty" }, step("−", -1, "하나 빼기"), el("output", { textContent: i.qty.toLocaleString() }), step("+", 1, "하나 더하기"));
   }
-  return el("li", {}, open, qty);
+  return el("li", { className: admin ? "" : "view" }, open, qty);
 }
 
 async function change(item, delta) {
@@ -316,6 +369,50 @@ async function change(item, delta) {
     if (key) $(`[data-key="${key}"]`)?.focus();
   } catch (e) { toast(e.message); if (e.status === 404) load(); }
 }
+
+// 이용 등록: 누가 썼는지만 남기고 재고 수량은 바꾸지 않습니다.
+const useForm = $("#use form");
+let using = null;
+function use(item) {
+  using = item;
+  useForm.reset();
+  showError(useForm, "");
+  $("#use .where").textContent = item.location;
+  $("#use .promise b").textContent = [title(item), item.slot && `칸 ${item.slot}`].filter(Boolean).join(" · ");
+  useForm.elements.person.value = localStorage.getItem("altis-parts-person") || "";
+  useForm.elements.qty.value = 1;
+  $("#use").showModal();
+  useForm.elements[useForm.elements.person.value ? "qty" : "person"].focus();
+}
+useForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(useForm));
+  $("#use-save").disabled = true;
+  try {
+    await api("logs", "POST", { ...data, item_id: using.id });
+    localStorage.setItem("altis-parts-person", data.person.trim());
+    $("#use").close();
+    toast(`${title(using)} 등록했어요. 다 쓰면 ${using.location}에 돌려놔 주세요.`);
+  } catch (e) { showError(useForm, e.message); }
+  finally { $("#use-save").disabled = false; }
+});
+$("#use-cancel").onclick = () => $("#use").close();
+
+let logs = [];
+const logTime = (l) => new Date(l.created_at.replace(" ", "T") + "Z").toLocaleString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" });
+$("#logs").onclick = async () => {
+  try { logs = await api("logs"); } catch (e) { if (e.status !== 401) toast(e.message); return; }
+  $("#log-list").replaceChildren(logs.length
+    ? el("ul", {}, ...logs.map((l) => el("li", {},
+      el("span", {}, el("b", { textContent: l.person }), ` · ${l.item_name} ${l.qty.toLocaleString()}개`),
+      el("time", { textContent: logTime(l) }),
+      el("span", { className: "sub note", textContent: [l.location, l.note].filter(Boolean).join(" · ") }))))
+    : el("div", { className: "empty" }, "아직 이용 기록이 없어요."));
+  $("#log-export").hidden = !logs.length;
+  $("#log").showModal();
+};
+$("#log-close").onclick = () => $("#log").close();
+$("#log-export").onclick = () => download("전자팀 이용 기록", [["시각", "이름", "물품", "보관 위치", "수량", "용도"], ...logs.map((l) => [logTime(l), l.person, l.item_name, l.location, l.qty, l.note])]);
 
 const form = $("#editor form");
 function options() {
@@ -404,6 +501,7 @@ function startSearch() {
   render();
 }
 $("#search").addEventListener("input", startSearch);
+$("#example button").onclick = (e) => { $("#search").value = e.target.textContent; startSearch(); };
 $("#search").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.isComposing && e.target.value.trim()) { clearTimeout(searchTimer); findBest(); }
 });
@@ -431,14 +529,16 @@ async function findBest() {
     ...(rest.length ? [el("div", { className: "others" }, "이것도 비슷해요", ...rest.map((i) => el(tag, { className: "other", textContent: `${title(i)} · ${i.location}`, onclick: open(i) })))] : []));
 }
 
-$("#export").onclick = () => {
+function download(name, lines) {
   // =, +, -, @로 시작하는 글은 엑셀이 수식으로 실행하지 못하게 막습니다.
   const cell = (v) => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replaceAll('"', '""')}"`; };
-  const keys = ["location", "slot", "type", "name", "size", "value", "qty", "tags", "note"];
-  const lines = [["보관 위치", "칸", "종류", "이름", "크기", "값", "수량", "검색 키워드", "비고"], ...items.map((i) => keys.map((k) => i[k]))];
   const url = URL.createObjectURL(new Blob(["\ufeff" + lines.map((l) => l.map(cell).join(",")).join("\r\n")], { type: "text/csv" }));
-  el("a", { href: url, download: `전자팀 물품 ${new Date().toLocaleDateString("sv")}.csv` }).click();
+  el("a", { href: url, download: `${name} ${new Date().toLocaleDateString("sv")}.csv` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+$("#export").onclick = () => {
+  const keys = ["location", "slot", "type", "name", "size", "value", "qty", "tags", "note"];
+  download("전자팀 물품", [["보관 위치", "칸", "종류", "이름", "크기", "값", "수량", "검색 키워드", "비고"], ...items.map((i) => keys.map((k) => i[k]))]);
 };
 $("#admin").onclick = () => askPassword();
 $("#leave").onclick = () => { saved.token = ""; render(); if (!$("#answer").hidden) findBest(); toast("관리자 모드에서 나왔어요."); };

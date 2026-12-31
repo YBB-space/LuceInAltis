@@ -49,12 +49,35 @@ async function suggestTags(ai, item) {
 
 const answer = (out) => String(out.response ?? out.choices?.[0]?.message?.content ?? "").trim();
 
-// 벡터로 추린 후보 중에서 찾는 물건이 정말 맞는 것만 언어 모델이 고릅니다.
-async function choose(ai, query, candidates) {
+// "가장 비싼 거"처럼 비교하거나 조건을 거는 말은 비슷한 물품만 추려서는 답할 수 없어 전체 목록을 봅니다.
+const COMPARE = /가장|제일|최고|비싼|비싸|싼|저렴|많|적은|적게|부족|수량|\d+\s*개|이하|이상|전부|모두|빼고|말고/;
+const KINDS = { Sensor: /센서/, RES: /저항/, CAP: /콘덴서|커패시터|캐패시터|축전기/, BAT: /배터리|건전지/, MCU: /mcu/i, SBC: /sbc/i, "Cable / Uploader": /케이블/ };
+const ALL_LIMIT = 200;
+
+// 전체를 봐야 하는 말이면 볼 물품을, 아니면 null을 돌려줍니다. 위치와 종류는 AI가 헷갈리지 않게 먼저 거릅니다.
+function compareList(text, items) {
+  const place = /(?:^|\s)(s\d{1,2})(?!\d|[a-z])/i.exec(text)?.[1].toUpperCase();
+  const inPlace = place ? items.filter((i) => i.location.toUpperCase() === place) : [];
+  if (!inPlace.length && !COMPARE.test(text)) return null;
+  let list = inPlace.length ? inPlace : items;
+  for (const [type, word] of Object.entries(KINDS)) {
+    if (!word.test(text)) continue;
+    const kind = list.filter((i) => i.type === type || word.test(itemText(i)));
+    if (kind.length) list = kind;
+  }
+  return [...list].sort((a, b) => (b.qty ?? -1) - (a.qty ?? -1)).slice(0, ALL_LIMIT);
+}
+
+const PICK = "너는 전자 부품 창고의 검색 도우미다. 찾는 말과 물품 목록을 보고, 찾는 물건이 맞는 번호만 가장 알맞은 순서로 최대 4개 고른다. 용도나 별명으로 물어도 알아듣는다. 저항값, 용량, 전압처럼 숫자가 있으면 값이 정확히 같아야 한다. 비슷하기만 하고 찾는 물건이 아니면 고르지 않는다. 맞는 것이 없으면 []로 답한다. 설명 없이 [3,1] 같은 배열만 답한다.";
+const PICK_COMPARE = "너는 전자 부품 창고의 검색 도우미다. 찾는 말과 물품 목록을 보고, 조건에 맞는 번호를 가장 알맞은 순서로 최대 10개 고른다. '센서'나 '보드'처럼 종류를 말하면 먼저 그 종류의 물품만 남기고 그 안에서 고른다. '가장'이나 '제일'처럼 하나를 묻는 말이면 1~3개만 고른다. 가격은 목록에 없으니 물품의 보통 시중 가격을 떠올려 비교한다. 목록은 수량이 많은 것부터 적혀 있다. 종류나 숫자 조건은 정확히 지킨다. 맞는 것이 없으면 []로 답한다. 설명 없이 [3,1] 같은 배열만 답한다.";
+const compareText = (i) => `[${i.type}] ${[i.name, i.value, i.size, i.tags, i.note].filter(Boolean).join(", ")} | 위치 ${i.location} | ${i.qty === null ? "수량 모름" : i.qty + "개"}`;
+
+// 물품 목록에서 찾는 물건이 정말 맞는 것만 언어 모델이 고릅니다.
+async function choose(ai, query, items, system, toText, max) {
   const out = await ai.run(LLM, {
     messages: [
-      { role: "system", content: "너는 전자 부품 창고의 검색 도우미다. 찾는 말과 물품 목록을 보고, 찾는 물건이 맞는 번호만 가장 알맞은 순서로 최대 4개 고른다. 용도나 별명으로 물어도 알아듣는다. 저항값, 용량, 전압처럼 숫자가 있으면 값이 정확히 같아야 한다. 비슷하기만 하고 찾는 물건이 아니면 고르지 않는다. 맞는 것이 없으면 []로 답한다. 설명 없이 [3,1] 같은 배열만 답한다." },
-      { role: "user", content: `물품 목록:\n${candidates.map((c, n) => `${n + 1}. ${itemText(c.item)}`).join("\n")}\n\n찾는 말: ${query}` },
+      { role: "system", content: system },
+      { role: "user", content: `물품 목록:\n${items.map((i, n) => `${n + 1}. ${toText(i)}`).join("\n")}\n\n찾는 말: ${query}` },
     ],
     max_tokens: 60,
     temperature: 0,
@@ -62,7 +85,7 @@ async function choose(ai, query, candidates) {
   });
   const list = /\[[\d,\s]*\]/.exec(answer(out));
   if (!list) throw new Error("알 수 없는 답: " + answer(out).slice(0, 100));
-  return [...new Set(JSON.parse(list[0]))].map((n) => candidates[n - 1]).filter(Boolean).slice(0, 4);
+  return [...new Set(JSON.parse(list[0]))].map((n) => items[n - 1]).filter(Boolean).slice(0, max);
 }
 
 // 새로 추가되거나 바뀐 물품의 벡터를 채웁니다. 실패하면 비워 두고 다음 검색 때 다시 시도합니다.
@@ -93,6 +116,16 @@ export function cleanQuery(text) {
 }
 
 export async function search(env, text, columns) {
+  const all = `SELECT ${columns} FROM items WHERE deleted_at IS NULL`;
+  const compare = compareList(text, (await env.DB.prepare(all).all()).results);
+  if (compare) {
+    try {
+      return { ai: true, results: await choose(env.AI, text, compare, PICK_COMPARE, compareText, 10) };
+    } catch (e) {
+      console.error("AI 비교 실패", e);
+    }
+  }
+
   const query = cleanQuery(text);
   let wanted = null;
   try {
@@ -112,10 +145,10 @@ export async function search(env, text, columns) {
     return { item, score: meaning + matched * 0.4 + exact, matched, exact };
   }).sort((a, b) => b.score - a.score);
 
-  let best = ranked.filter((r) => (wanted ? r.score >= MIN_SCORE : r.matched > 0)).slice(0, 4);
+  let best = ranked.filter((r) => (wanted ? r.score >= MIN_SCORE : r.matched > 0)).slice(0, 4).map((r) => r.item);
   // 이름을 정확히 쳤다면 언어 모델에 물어볼 필요가 없습니다.
   if (wanted && ranked.length && !ranked[0].exact) {
-    best = await choose(env.AI, query, ranked.slice(0, CANDIDATES)).catch((e) => (console.error("AI 고르기 실패", e), best));
+    best = await choose(env.AI, query, ranked.slice(0, CANDIDATES).map((r) => r.item), PICK, itemText, 4).catch((e) => (console.error("AI 고르기 실패", e), best));
   }
-  return { ai: !!wanted, results: best.map((r) => r.item) };
+  return { ai: !!wanted, results: best };
 }

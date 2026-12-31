@@ -9,9 +9,10 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "altis-parts", "migrations_dir": "../migrations", "database_id": "00000000-0000-0000-0000-000000000000" }
   ],
-  // 비밀번호 추측을 막기 위한 로그인 제한(IP당 1분에 10번)과 무료 AI 사용량을 지키기 위한 검색 제한(60번)
+  // 비밀번호 추측을 막기 위한 로그인 제한(IP당 1분에 10번)과 무료 AI 사용량을 지키기 위한 검색 제한(60번), 이용 등록 제한(30번)
   "ratelimits": [
     { "name": "LOGIN_LIMIT", "namespace_id": "7301", "simple": { "limit": 10, "period": 60 } },
-    { "name": "SEARCH_LIMIT", "namespace_id": "7302", "simple": { "limit": 60, "period": 60 } }
+    { "name": "SEARCH_LIMIT", "namespace_id": "7302", "simple": { "limit": 60, "period": 60 } },
+    { "name": "LOG_LIMIT", "namespace_id": "7303", "simple": { "limit": 30, "period": 60 } }
   ]
 }
