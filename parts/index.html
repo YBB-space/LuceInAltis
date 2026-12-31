@@ -119,13 +119,13 @@ dialog { width: min(560px, 100%); max-height: 100dvh; border: 0; border-radius: 
 #login { width: min(360px, 100%); }
 #use { width: min(420px, 100%); }
 .about { color: var(--soft); font-size: 14px; margin: 14px 0 0; }
-.item { margin: 2px 0 16px; font-weight: 600; color: var(--soft); }
+.item { margin: 0 0 2px; font-weight: 600; color: var(--soft); }
 .promise { background: var(--field); border: 1px solid var(--line); border-radius: 16px; padding: 22px 20px; margin-bottom: 18px; display: grid; gap: 16px; }
 .promise .motto { font-size: 25px; line-height: 1.3; font-weight: 600; letter-spacing: -.04em; padding-bottom: 2px; }
 .rule { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 14px; color: var(--soft); }
 .rule svg { width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: var(--answer); fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .rule b { display: block; font-size: 15px; color: var(--ink); }
-#use .where { margin: 0; color: var(--accent); font-weight: 600; font-size: 28px; line-height: 1.2; letter-spacing: -.04em; }
+#use .where { margin: 0 0 16px; color: var(--accent); font-weight: 600; font-size: 28px; line-height: 1.2; letter-spacing: -.04em; }
 #done { width: min(360px, 100%); text-align: center; }
 #done h2 { margin-bottom: 6px; }
 #done .where { color: var(--accent); font-weight: 600; font-size: 56px; line-height: 1.1; letter-spacing: -.05em; margin-top: 22px; }
@@ -227,8 +227,8 @@ textarea { resize: vertical; }
 
 <dialog id="use" aria-labelledby="use-title">
   <form novalidate>
-    <h2 id="use-title" class="where"></h2>
     <p class="item"></p>
+    <h2 id="use-title" class="where"></h2>
     <div class="promise">
       <p class="motto">알티스의 자산이자<br>당신의 자산입니다.</p>
       <div class="rule">
