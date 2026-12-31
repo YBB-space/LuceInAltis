@@ -39,10 +39,6 @@ button:disabled { opacity: .5; cursor: default; }
 input, textarea { width: 100%; min-height: 44px; padding: 9px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
 h1, h2, p { margin: 0; }
 
-#login { min-height: 100dvh; display: grid; place-content: center; padding: 24px; }
-#login form { width: min(320px, 86vw); display: grid; gap: 14px; }
-#login h1 { font-size: 24px; }
-
 header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
 .bar { max-width: 1160px; margin: auto; padding: 12px 20px; display: grid; grid-template-columns: 180px 1fr auto; gap: 20px; align-items: center; }
 .bar h1 { font-size: 19px; }
@@ -61,33 +57,38 @@ header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bot
 #types button[aria-pressed=true] { background: var(--raised); border-color: var(--accent); font-weight: 600; }
 
 #answer { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; margin-bottom: 16px; display: grid; gap: 10px; }
-#answer .best { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 20px; align-items: center; }
+button.best, button.other { cursor: pointer; }
+#answer .best { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 20px; align-items: center; }
 #answer .best:focus-visible, #answer .other:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 6px; }
 #answer .where { color: var(--accent); font: 600 32px/1.15 var(--mono); }
 #answer .what { display: grid; }
 #answer .what b { font-size: 18px; }
 #answer .others { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }
-#answer .other { min-height: 36px; padding: 4px 12px; background: none; border-color: currentColor; white-space: normal; text-align: left; font-size: 14px; }
+#answer .other { min-height: 36px; display: inline-flex; align-items: center; padding: 4px 12px; background: none; border: 1px solid var(--line); border-radius: 4px; white-space: normal; text-align: left; font-size: 14px; }
 
 section { margin-bottom: 24px; }
 section h2 { font: 600 16px var(--mono); margin-bottom: 8px; }
 ul { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 li { display: grid; grid-template-columns: minmax(0, 1fr) 148px; align-items: center; gap: 12px; padding-right: 12px; }
 li + li { border-top: 1px solid var(--line); }
-.open { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) 120px 130px; gap: 2px 16px; align-items: center; padding: 11px 0 11px 16px; min-height: 56px; }
-.open:hover .name { color: var(--accent); }
+.open { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) 120px 130px; gap: 2px 16px; align-items: center; padding: 11px 0 11px 16px; min-height: 56px; }
+button.open { cursor: pointer; }
+button.open:hover .name { color: var(--accent); }
 .open:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 6px; }
 .name { font-weight: 600; }
 .sub { color: var(--soft); font-size: 14px; }
 .note { grid-column: 1 / -1; }
 .qty { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
 .qty button { padding: 0; font-size: 20px; line-height: 1; }
+.count { text-align: right; padding-right: 8px; font: 600 16px var(--mono); }
+.count.unknown { color: var(--soft); font: inherit; font-size: 14px; }
 .qty output { font: 600 16px var(--mono); font-variant-numeric: tabular-nums; }
 .ask { width: 100%; font-size: 14px; padding: 0 8px; color: var(--soft); border-style: dashed; }
 .empty { padding: 48px 16px; text-align: center; color: var(--soft); display: grid; gap: 14px; justify-items: center; }
 footer { display: flex; gap: 4px; justify-content: flex-end; }
 
 dialog { width: min(560px, 100%); max-height: 100dvh; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); padding: 22px; }
+#login { width: min(360px, 100%); }
 dialog::backdrop { background: rgb(0 0 0 / .45); }
 dialog h2 { font-size: 20px; margin-bottom: 16px; }
 .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
@@ -120,20 +121,12 @@ textarea { resize: vertical; }
 </style>
 </head>
 <body>
-<main id="login" hidden>
-  <form>
-    <h1>ALTIS 전자팀 물품</h1>
-    <label>팀 비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
-    <p class="error" role="alert" hidden></p>
-    <button class="primary">들어가기</button>
-  </form>
-</main>
-
-<div id="app" hidden>
+<div id="app">
   <header><div class="bar">
     <h1>전자팀 물품</h1>
     <input id="search" type="search" placeholder="뭐 찾으세요? 예: 기압 센서" aria-label="물품 찾기">
-    <button id="add" class="primary">물품 추가</button>
+    <button id="admin">관리자</button>
+    <button id="add" class="primary" hidden>물품 추가</button>
   </div></header>
   <div class="layout">
     <nav id="drawers" aria-label="보관 위치"></nav>
@@ -143,11 +136,23 @@ textarea { resize: vertical; }
       <div id="list"></div>
       <footer>
         <button id="export" class="quiet">엑셀용 파일(CSV) 받기</button>
-        <button id="logout" class="quiet">로그아웃</button>
+        <button id="leave" class="quiet" hidden>관리자 모드 끄기</button>
       </footer>
     </main>
   </div>
 </div>
+
+<dialog id="login" aria-labelledby="login-title">
+  <form>
+    <h2 id="login-title">관리자 모드</h2>
+    <label>관리자 비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="login-cancel">닫기</button>
+      <button class="primary">켜기</button>
+    </div>
+  </form>
+</dialog>
 
 <dialog id="editor" aria-labelledby="editor-title">
   <form novalidate>
@@ -182,8 +187,8 @@ textarea { resize: vertical; }
 const $ = (s, root = document) => root.querySelector(s);
 const sort = (list) => list.sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
 const uniq = (list) => sort([...new Set(list.filter(Boolean))]);
-const saved = { get token() { return localStorage.getItem("altis-parts-token") || ""; }, set token(t) { t ? localStorage.setItem("altis-parts-token", t) : localStorage.removeItem("altis-parts-token"); } };
-let items = [], place = "", kind = "", editing = null, toastTimer, searchTimer, searchRun = 0, nearby = [];
+const saved = { get token() { return sessionStorage.getItem("altis-parts-token") || ""; }, set token(t) { t ? sessionStorage.setItem("altis-parts-token", t) : sessionStorage.removeItem("altis-parts-token"); } };
+let items = [], place = "", kind = "", editing = null, toastTimer, searchTimer, searchRun = 0, searching = false, nearby = [];
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -202,7 +207,7 @@ async function api(path, method = "GET", body) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && path !== "login") { saved.token = ""; showLogin(); }
+    if (res.status === 401 && path !== "login") { saved.token = ""; render(); askPassword(data.error); }
     throw Object.assign(new Error(data.error || "문제가 생겼어요. 다시 해 주세요."), { status: res.status });
   }
   return data;
@@ -223,16 +228,12 @@ function showError(form, message) {
   p.hidden = !message;
 }
 
-function showLogin(message = "") {
-  if ($("#editor").open) $("#editor").close();
-  $("#app").hidden = true;
-  $("#login").hidden = false;
+function askPassword(message = "") {
   showError($("#login"), message);
+  if (!$("#login").open) $("#login").showModal();
 }
 async function load() {
   items = await api("items");
-  $("#login").hidden = true;
-  $("#app").hidden = false;
   render();
 }
 function put(item) {
@@ -249,6 +250,9 @@ function toggle(label, count, on, click, mono) {
 }
 
 function render() {
+  const admin = !!saved.token;
+  $("#admin").hidden = admin;
+  $("#add").hidden = $("#leave").hidden = !admin;
   const words = $("#search").value.toLowerCase().split(/\s+/).filter(Boolean);
   let found = items.filter((i) => {
     const text = [i.name, i.value, i.size, i.slot, i.type, i.location, i.tags, i.note].join(" ").toLowerCase();
@@ -268,21 +272,26 @@ function render() {
   const shown = found.filter((i) => !place || i.location === place);
   const groups = uniq(shown.map((i) => i.location)).map((p) =>
     el("section", {}, el("h2", { textContent: p }), el("ul", {}, ...shown.filter((i) => i.location === p).map(row))));
-  if (!groups.length) {
-    const clear = el("button", { textContent: "검색과 필터 지우기", onclick: () => { $("#search").value = place = kind = ""; $("#answer").hidden = true; nearby = []; render(); } });
-    groups.push(el("div", { className: "empty" }, items.length ? words.length ? "찾는 물품이 없어요." : "조건에 맞는 물품이 없어요." : "아직 물품이 없어요. 첫 물품을 추가해 보세요.", ...(items.length ? [clear] : [])));
+  if (!groups.length && searching) {
+    groups.push(el("div", { className: "empty" }, "AI가 찾고 있어요…"));
+  } else if (!groups.length) {
+    const clear = el("button", { textContent: "검색과 필터 지우기", onclick: () => { $("#search").value = place = kind = ""; startSearch(); } });
+    groups.push(el("div", { className: "empty" }, items.length ? words.length ? "찾는 물품이 없어요." : "조건에 맞는 물품이 없어요." : "아직 물품이 없어요.", ...(items.length ? [clear] : [])));
   }
   $("#list").replaceChildren(...groups);
 }
 
 function row(i) {
-  const open = el("button", { className: "open", onclick: () => edit(i) },
+  const admin = !!saved.token;
+  const open = el(admin ? "button" : "div", { className: "open", onclick: admin ? () => edit(i) : null },
     el("span", { className: "name", textContent: title(i) }),
     el("span", { className: "sub", textContent: spec(i) }),
     el("span", { className: "sub", textContent: i.slot && `칸 ${i.slot}` }));
   if (i.note) open.append(el("span", { className: "sub note", textContent: i.note }));
   let qty;
-  if (i.qty === null) {
+  if (!admin) {
+    qty = el("span", { className: i.qty === null ? "count unknown" : "count", textContent: i.qty === null ? "수량 미입력" : `${i.qty.toLocaleString()}개` });
+  } else if (i.qty === null) {
     qty = el("button", { className: "ask", textContent: "수량 입력", onclick: () => edit(i, "qty") });
     qty.setAttribute("aria-label", `${title(i)} 수량 입력`);
   } else {
@@ -382,14 +391,16 @@ $("#remove").onclick = async () => {
 };
 $("#cancel").onclick = () => $("#editor").close();
 $("#add").onclick = () => edit(null);
-$("#search").addEventListener("input", () => {
-  nearby = [];
-  render();
+function startSearch() {
   clearTimeout(searchTimer);
   searchRun++;
-  if ($("#search").value.trim().length < 2) { $("#answer").hidden = true; return; }
-  searchTimer = setTimeout(findBest, 450);
-});
+  nearby = [];
+  searching = $("#search").value.trim().length >= 2;
+  $("#answer").hidden = true;
+  if (searching) searchTimer = setTimeout(findBest, 600);
+  render();
+}
+$("#search").addEventListener("input", startSearch);
 $("#search").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.isComposing && e.target.value.trim()) { clearTimeout(searchTimer); findBest(); }
 });
@@ -399,20 +410,22 @@ async function findBest() {
   const run = ++searchRun;
   let found;
   try { found = await api("search", "POST", { query: $("#search").value }); }
-  catch (e) { if (run === searchRun) { $("#answer").hidden = true; toast(e.message); } return; }
+  catch (e) { if (run === searchRun) { searching = false; $("#answer").hidden = true; render(); toast(e.message); } return; }
   if (run !== searchRun) return;
+  searching = false;
   const [best, ...rest] = found.results;
   $("#answer").hidden = !best;
   nearby = found.results.map((i) => i.id);
   render();
   if (!best) return;
-  const open = (i) => () => edit(items.find((x) => x.id === i.id) || i);
+  const tag = saved.token ? "button" : "div";
+  const open = (i) => (saved.token ? () => edit(items.find((x) => x.id === i.id) || i) : null);
   const amount = best.qty === null ? "수량 미입력" : `${best.qty.toLocaleString()}개`;
   $("#answer").replaceChildren(
-    el("button", { className: "best", onclick: open(best) },
+    el(tag, { className: "best", onclick: open(best) },
       el("span", { className: "where", textContent: best.location }),
       el("span", { className: "what" }, el("b", { textContent: title(best) }), el("span", { textContent: [best.slot && `칸 ${best.slot}`, spec(best), amount].filter(Boolean).join(" · ") }))),
-    ...(rest.length ? [el("div", { className: "others" }, "이것도 비슷해요", ...rest.map((i) => el("button", { className: "other", textContent: `${title(i)} · ${i.location}`, onclick: open(i) })))] : []));
+    ...(rest.length ? [el("div", { className: "others" }, "이것도 비슷해요", ...rest.map((i) => el(tag, { className: "other", textContent: `${title(i)} · ${i.location}`, onclick: open(i) })))] : []));
 }
 
 $("#export").onclick = () => {
@@ -424,22 +437,29 @@ $("#export").onclick = () => {
   el("a", { href: url, download: `전자팀 물품 ${new Date().toLocaleDateString("sv")}.csv` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-$("#logout").onclick = () => { saved.token = ""; items = []; showLogin(); };
+$("#admin").onclick = () => askPassword();
+$("#leave").onclick = () => { saved.token = ""; render(); if (!$("#answer").hidden) findBest(); toast("관리자 모드를 껐어요."); };
+$("#login-cancel").onclick = () => $("#login").close();
 $("#login form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const f = event.target;
   try {
     saved.token = (await api("login", "POST", { password: f.elements.password.value })).token;
     f.reset();
-    await load();
+    $("#login").close();
+    render();
+    if (!$("#answer").hidden) findBest();
+    toast("관리자 모드를 켰어요.");
   } catch (e) { showError(f, e.message); }
 });
 // 다른 사람이 바꾼 내용을 볼 수 있게, 화면으로 돌아오면 새로 불러옵니다.
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !$("#app").hidden && !$("#editor").open) load().catch((e) => { if (e.status !== 401) toast(e.message); });
+  if (!document.hidden && !$("#editor").open) load().catch((e) => toast(e.message));
 });
-if (saved.token) load().catch((e) => { if (e.status !== 401) showLogin(e.message); });
-else showLogin();
+load().catch((e) => {
+  const retry = el("button", { textContent: "다시 불러오기", onclick: () => location.reload() });
+  $("#list").replaceChildren(el("div", { className: "empty" }, e.message, retry));
+});
 </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import { indexItems, search } from "./search.js";
 
-const SESSION_SECONDS = 60 * 60 * 24 * 90;
+const SESSION_SECONDS = 60 * 60 * 12;
 const MIN_PASSWORD = 8;
 const FIELDS = { location: 40, slot: 40, type: 40, name: 120, size: 60, value: 60, tags: 200, note: 300 };
 const COLUMNS = "id, location, slot, type, name, size, value, qty, tags, note, version, updated_at";
@@ -118,26 +118,34 @@ async function handleItems(request, env, ctx, path) {
   return json(row);
 }
 
+async function limit(limiter, request) {
+  const { success } = await limiter.limit({ key: request.headers.get("CF-Connecting-IP") || "local" });
+  if (!success) throw new HttpError(429, "요청이 너무 많아요. 1분 뒤에 다시 해 주세요.");
+}
+
 async function handleApi(request, env, ctx, url) {
+  // 보기와 검색은 누구나 할 수 있습니다.
+  if (url.pathname === "/api/items" && request.method === "GET") return handleItems(request, env, ctx, url.pathname);
+  if (url.pathname === "/api/search" && request.method === "POST") {
+    await limit(env.SEARCH_LIMIT, request);
+    const text = String((await readBody(request)).query ?? "").trim().slice(0, 200);
+    if (!text) throw new HttpError(400, "찾는 물품을 입력해 주세요.");
+    return json(await search(env, text, COLUMNS));
+  }
+
+  // 여기부터는 관리자만 할 수 있습니다. 비밀번호를 정하기 전에는 아무도 고칠 수 없습니다.
   const password = env.TEAM_PASSWORD || "";
-  // 비밀번호를 정하기 전에는 아무도 들어올 수 없습니다.
   if (password.length < MIN_PASSWORD) {
-    throw new HttpError(503, `아직 팀 비밀번호가 없어요. Cloudflare에서 TEAM_PASSWORD를 ${MIN_PASSWORD}자 이상으로 설정해 주세요.`);
+    throw new HttpError(503, `아직 관리자 비밀번호가 없어요. Cloudflare에서 TEAM_PASSWORD를 ${MIN_PASSWORD}자 이상으로 설정해 주세요.`);
   }
   if (url.pathname === "/api/login" && request.method === "POST") {
-    const { success } = await env.LOGIN_LIMIT.limit({ key: request.headers.get("CF-Connecting-IP") || "local" });
-    if (!success) throw new HttpError(429, "시도가 너무 많아요. 1분 뒤에 다시 해 주세요.");
+    await limit(env.LOGIN_LIMIT, request);
     const body = await readBody(request);
     if (!(await sameText(String(body.password ?? ""), password))) throw new HttpError(401, "비밀번호가 맞지 않아요.");
     const expires = Math.floor(Date.now() / 1000) + SESSION_SECONDS;
     return json({ token: `${expires}.${await sign(password, `session:${expires}`)}` });
   }
-  if (!(await isLoggedIn(request, password))) throw new HttpError(401, "로그인이 필요해요.");
-  if (url.pathname === "/api/search" && request.method === "POST") {
-    const text = String((await readBody(request)).query ?? "").trim().slice(0, 200);
-    if (!text) throw new HttpError(400, "찾는 물품을 입력해 주세요.");
-    return json(await search(env, text, COLUMNS));
-  }
+  if (!(await isLoggedIn(request, password))) throw new HttpError(401, "관리자 모드가 꺼졌어요. 비밀번호를 다시 입력해 주세요.");
   return handleItems(request, env, ctx, url.pathname);
 }
 

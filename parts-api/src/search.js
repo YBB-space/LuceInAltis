@@ -1,8 +1,9 @@
 // 뜻이 비슷한 물품을 찾습니다. 물품마다 뜻을 나타내는 숫자(벡터)를 저장해 두고 검색어와 비교합니다.
 const EMBED_MODEL = "@cf/baai/bge-m3";
-const TAG_MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const LLM = "@cf/google/gemma-4-26b-a4b-it";
 const BATCH = 50;
-// 실제 물품으로 재 보니 맞는 물품은 0.65 이상, 없는 물품은 0.45 이하였습니다.
+const CANDIDATES = 15;
+// 언어 모델이 답하지 못할 때만 쓰는 기준입니다. 실제 물품으로 재 보니 없는 물품은 대부분 이보다 낮았습니다.
 const MIN_SCORE = 0.55;
 
 export const itemText = (i) => [i.name, i.value, i.size, i.type, i.tags, i.note].filter(Boolean).join(", ");
@@ -34,7 +35,7 @@ async function embed(ai, texts) {
 }
 
 async function suggestTags(ai, item) {
-  const out = await ai.run(TAG_MODEL, {
+  const out = await ai.run(LLM, {
     messages: [
       { role: "system", content: "전자 부품 창고의 검색용 키워드를 만든다. 부품이 무엇이고 어디에 쓰는지 한국어 키워드 3~6개를 쉼표로만 이어서 한 줄로 답한다. 무엇인지 확실하지 않으면 빈 줄로 답한다." },
       { role: "user", content: [item.type, item.name, item.size, item.value, item.note].filter(Boolean).join(" / ") },
@@ -43,8 +44,25 @@ async function suggestTags(ai, item) {
     temperature: 0,
     chat_template_kwargs: { enable_thinking: false },
   });
-  const text = out.response ?? out.choices?.[0]?.message?.content ?? "";
-  return String(text).trim().split("\n")[0].slice(0, 200);
+  return answer(out).split("\n")[0].slice(0, 200);
+}
+
+const answer = (out) => String(out.response ?? out.choices?.[0]?.message?.content ?? "").trim();
+
+// 벡터로 추린 후보 중에서 찾는 물건이 정말 맞는 것만 언어 모델이 고릅니다.
+async function choose(ai, query, candidates) {
+  const out = await ai.run(LLM, {
+    messages: [
+      { role: "system", content: "너는 전자 부품 창고의 검색 도우미다. 찾는 말과 물품 목록을 보고, 찾는 물건이 맞는 번호만 가장 알맞은 순서로 최대 4개 고른다. 용도나 별명으로 물어도 알아듣는다. 저항값, 용량, 전압처럼 숫자가 있으면 값이 정확히 같아야 한다. 비슷하기만 하고 찾는 물건이 아니면 고르지 않는다. 맞는 것이 없으면 []로 답한다. 설명 없이 [3,1] 같은 배열만 답한다." },
+      { role: "user", content: `물품 목록:\n${candidates.map((c, n) => `${n + 1}. ${itemText(c.item)}`).join("\n")}\n\n찾는 말: ${query}` },
+    ],
+    max_tokens: 60,
+    temperature: 0,
+    chat_template_kwargs: { enable_thinking: false },
+  });
+  const list = /\[[\d,\s]*\]/.exec(answer(out));
+  if (!list) throw new Error("알 수 없는 답: " + answer(out).slice(0, 100));
+  return [...new Set(JSON.parse(list[0]))].map((n) => candidates[n - 1]).filter(Boolean).slice(0, 4);
 }
 
 // 새로 추가되거나 바뀐 물품의 벡터를 채웁니다. 실패하면 비워 두고 다음 검색 때 다시 시도합니다.
@@ -91,14 +109,13 @@ export async function search(env, text, columns) {
     const matched = words.filter((w) => target.includes(w)).length / words.length;
     const exact = item.name.toLowerCase() === query.toLowerCase() ? 1 : 0;
     const meaning = wanted && vector ? cosine(wanted, unpack(vector)) : 0;
-    return { item, score: meaning + matched * 0.4 + exact, matched };
-  });
-  return {
-    ai: !!wanted,
-    results: ranked
-      .filter((r) => (wanted ? r.score >= MIN_SCORE : r.matched > 0))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 4)
-      .map((r) => ({ ...r.item, score: Math.round(r.score * 1000) / 1000 })),
-  };
+    return { item, score: meaning + matched * 0.4 + exact, matched, exact };
+  }).sort((a, b) => b.score - a.score);
+
+  let best = ranked.filter((r) => (wanted ? r.score >= MIN_SCORE : r.matched > 0)).slice(0, 4);
+  // 이름을 정확히 쳤다면 언어 모델에 물어볼 필요가 없습니다.
+  if (wanted && ranked.length && !ranked[0].exact) {
+    best = await choose(env.AI, query, ranked.slice(0, CANDIDATES)).catch((e) => (console.error("AI 고르기 실패", e), best));
+  }
+  return { ai: !!wanted, results: best.map((r) => r.item) };
 }

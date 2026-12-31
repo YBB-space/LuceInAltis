@@ -2,7 +2,13 @@
 import worker from "../src/index.js";
 const AI = {
   async run(model, input) {
-    if (input.messages) return { response: "테스트 키워드" };
+    if (input.messages) {
+      const text = input.messages[1].content;
+      if (!text.startsWith("물품 목록")) return { response: "테스트 키워드" };
+      const words = text.split("찾는 말: ")[1].toLowerCase().split(" ");
+      const lines = text.toLowerCase().split("\n").slice(1, -2);
+      return { response: JSON.stringify(lines.flatMap((l, n) => (words.every((w) => l.includes(w)) ? [n + 1] : []))) };
+    }
     return { data: input.text.map((t) => {
       const v = new Array(256).fill(0.001);
       const s = t.toLowerCase().replace(/[\s,]/g, "");
