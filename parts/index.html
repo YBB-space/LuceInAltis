@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;600&family=Sora:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 <script>if (/Notion\//.test(navigator.userAgent) || window.self !== window.top || location.search.includes("notion")) document.documentElement.classList.add("notion");</script>
 </head>
 <body>
@@ -225,7 +225,7 @@ setInterval(() => { if (searching) lookNext(); }, 700);
 const ROCKET = `<path class="flame" d="M40 21C26 21 16 25 6 28c10 3 20 7 34 7z"/><path class="core" d="M40 24.5c-8 0-13 2-18 3.5 5 1.5 10 3.5 18 3.5z"/><path class="nozzle" d="M36 21h7v14h-7z"/><path class="fin" d="M44 18 36 4h10l20 14zM44 38l-8 14h10l20-14z"/><path class="hull" d="M42 17h66c18 0 32 5 42 11-10 6-24 11-42 11H42z"/><path class="shade" d="M42 30h107c-10 5-24 9-41 9H42z"/><path class="nose" d="M118 17.5c13 1.5 24 6 32 10.5-8 4.5-19 9-32 10.5z"/>`;
 function openSpace() {
   const space = $("#space"), w = $("#loading").clientWidth, h = $("#loading").clientHeight;
-  const size = .32, a = w / 2 - 26, b = h / 2 - 20;
+  const size = .42, a = w / 2 - 34, b = h / 2 - 26;
   const at = (n) => { const t = n / 24 * 2 * Math.PI - 2.4; return [w / 2 + a * Math.cos(t), h / 2 + b * Math.sin(t) * (.86 + .14 * Math.cos(3 * t))]; };
   // 점들을 부드러운 곡선으로 잇습니다.
   let path = `M${at(0)}`;
@@ -236,16 +236,16 @@ function openSpace() {
   const random = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
   const stars = Array.from({ length: 22 }, (_, n) => {
     const x = random(n + 1) * w, y = random(n + 101) * h, wait = `style="animation-delay:${-random(n + 201) * 2.4}s"`;
-    if (Math.abs(x - w / 2) < 70 && Math.abs(y - h / 2) < 26) return ""; // 글자 뒤는 비워 둡니다.
-    return n % 9 ? `<circle class="star" ${wait} cx="${x}" cy="${y}" r="${.5 + random(n + 301) * .6}"/>`
+    if (Math.abs(x - w / 2) < 84 && Math.abs(y - h / 2) < 32) return ""; // 글자 뒤는 비워 둡니다.
+    return n % 9 ? `<circle class="star" ${wait} cx="${x}" cy="${y}" r="${.7 + random(n + 301) * .7}"/>`
       : `<path class="star spark" ${wait} d="M${x} ${y - 3}q.4 2.6 3 3-2.6.4-3 3-.4-2.6-3-3 2.6-.4 3-3z"/>`;
   }).join("");
-  const planet = `<g transform="translate(${w * .86} ${h * .56}) scale(.2)"><circle class="planet" r="34"/><circle class="crater" cx="-10" cy="-9" r="7"/><circle class="crater" cx="12" cy="8" r="4.5"/><path class="ring" d="M-31-14C-58 2-62 16-44 17-16 19 40-6 52-22 58-31 46-33 30-17"/></g>`;
+  const planet = `<g transform="translate(${w * .86} ${h * .56}) scale(.26)"><circle class="planet" r="34"/><circle class="crater" cx="-10" cy="-9" r="7"/><circle class="crater" cx="12" cy="8" r="4.5"/><path class="ring" d="M-31-14C-58 2-62 16-44 17-16 19 40-6 52-22 58-31 46-33 30-17"/></g>`;
   space.innerHTML = `${stars}${planet}<path id="course" d="${path}" fill="none"/>`;
-  const length = $("#course").getTotalLength(), time = `${(length / 160).toFixed(2)}s`;
+  const length = $("#course").getTotalLength(), time = `${(length / 200).toFixed(2)}s`;
   const trail = [[150, 1.5], [115, 2.5], [80, 3.5], [50, 5]].map(([long, wide]) => {
-    const l = long * .42;
-    return `<path class="trail" d="${path}" opacity=".16" stroke-width="${wide * .5}" stroke-dasharray="${l} ${length - l}"><animate attributeName="stroke-dashoffset" from="${l}" to="${l - length}" dur="${time}" repeatCount="indefinite"/></path>`;
+    const l = long * .54;
+    return `<path class="trail" d="${path}" opacity=".16" stroke-width="${wide * .65}" stroke-dasharray="${l} ${length - l}"><animate attributeName="stroke-dashoffset" from="${l}" to="${l - length}" dur="${time}" repeatCount="indefinite"/></path>`;
   }).join("");
   space.insertAdjacentHTML("beforeend", `${trail}<g><g transform="scale(${size}) translate(-62 -28)">${ROCKET}</g><animateMotion path="${path}" dur="${time}" rotate="auto" repeatCount="indefinite"/></g>`);
   space.setCurrentTime(0);

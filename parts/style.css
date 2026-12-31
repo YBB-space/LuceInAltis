@@ -63,7 +63,7 @@ body:has(dialog[open]) { overflow: hidden; }
 
 /* 찾는 동안 목록 자리가 우주가 되고, 로켓이 별 사이를 돌아다닙니다. */
 .searching .filters, .searching #list, .searching footer { display: none; }
-#loading { position: relative; height: 160px; max-width: 300px; margin: clamp(60px, 15vh, 140px) auto 0; display: grid; place-items: center; text-align: center; }
+#loading { position: relative; height: 200px; max-width: 375px; margin: clamp(60px, 15vh, 140px) auto 0; display: grid; place-items: center; text-align: center; }
 #space { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 #space .star { fill: var(--soft); animation: twinkle 2.4s infinite ease-in-out; }
 #space .spark { fill: var(--accent); }
@@ -78,8 +78,8 @@ body:has(dialog[open]) { overflow: hidden; }
 #space .flame { fill: #f08a3c; transform-origin: 40px 28px; animation: burn .14s infinite alternate ease-in-out; }
 #space .core { fill: #ffe2a8; transform-origin: 40px 28px; animation: burn .1s infinite alternate-reverse ease-in-out; }
 #loading p { position: relative; }
-#loading b { display: block; font-size: 14px; letter-spacing: -.02em; }
-#loading span { display: block; color: var(--soft); font-size: 12px; }
+#loading b { display: block; font-size: 17px; letter-spacing: -.02em; }
+#loading span { display: block; color: var(--soft); font-size: 14px; }
 @keyframes twinkle { 50% { opacity: .15; } }
 @keyframes burn { from { transform: scaleX(.72); } to { transform: scaleX(1.05); } }
 
