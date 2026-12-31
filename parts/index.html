@@ -108,9 +108,20 @@ dialog { width: min(560px, 100%); max-height: 100dvh; border: 0; border-radius: 
 #login { width: min(360px, 100%); }
 #use { width: min(420px, 100%); }
 .about { color: var(--soft); font-size: 14px; margin: 14px 0 0; }
-.promise { background: var(--fill); border-radius: 14px; padding: 14px 16px; margin-bottom: 16px; display: grid; gap: 4px; }
-.promise .where { color: var(--accent); font-weight: 600; font-size: 28px; line-height: 1.15; }
-.promise .motto { border-top: 1px solid var(--line); margin-top: 8px; padding-top: 12px; }
+.item { margin: -12px 0 14px; font-weight: 600; color: var(--soft); }
+.promise { background: #17191a; color: #fff; border-radius: 16px; padding: 22px 20px; margin-bottom: 18px; display: grid; gap: 16px; }
+.promise .motto { font-size: 25px; line-height: 1.3; font-weight: 600; letter-spacing: -.04em; padding-bottom: 2px; }
+.rule { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 14px; color: #c3c8ca; }
+.rule svg { width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: #2b2f31; fill: none; stroke: #ff9a70; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rule b { display: block; font-size: 15px; color: #fff; }
+.rule .where { color: #ff9a70; font-weight: 600; font-size: 17px; }
+/* 창이 열리면 문구가 한 줄씩 나타나고, 화살표가 서랍 안으로 내려갑니다. */
+#use[open] .promise > * { animation: rise .45s both cubic-bezier(.2, .7, .3, 1); }
+#use[open] .rule:nth-child(2) { animation-delay: .3s; }
+#use[open] .rule:nth-child(3) { animation-delay: .55s; }
+#use[open] .drop { animation: drop .5s 1s 3 ease-in-out; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes drop { 50% { transform: translateY(3px); } }
 #done { width: min(360px, 100%); text-align: center; }
 #done h2 { margin-bottom: 6px; }
 #done .where { color: var(--accent); font-weight: 600; font-size: 56px; line-height: 1.1; letter-spacing: -.05em; margin-top: 22px; }
@@ -162,7 +173,7 @@ textarea { resize: vertical; }
   .qty { grid-template-columns: 40px 1fr 40px; }
   dialog { margin: auto 0 0; max-width: 100%; width: 100% !important; border-radius: 20px 20px 0 0; padding: 24px 18px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
@@ -209,10 +220,17 @@ textarea { resize: vertical; }
 <dialog id="use" aria-labelledby="use-title">
   <form novalidate>
     <h2 id="use-title">이용 등록</h2>
+    <p class="item"></p>
     <div class="promise">
-      <span class="where"></span>
-      <b></b>
-      <p class="motto"><b>알티스의 자산이자 당신의 자산입니다.</b><br>고장 나도 괜찮으니, 원활한 재고 파악을 위해 꼭 보고해 주시기 바랍니다.<br>사용 후에는 꼭 원래 자리에 놓아 주세요.</p>
+      <p class="motto">알티스의 자산이자<br>당신의 자산입니다.</p>
+      <div class="rule">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-5 4v-4H4z"/><path d="M12 8v3.5M12 13.4v.1"/></svg>
+        <p><b>고장 나도 괜찮아요</b>원활한 재고 파악을 위해 꼭 보고해 주시기 바랍니다.</p>
+      </div>
+      <div class="rule">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v7h18v-7M3 13h5l1.5 2.5h5L16 13h5"/><path class="drop" d="M12 3v7M9 7.5l3 3 3-3"/></svg>
+        <p><b>사용 후에는 꼭 원래 자리에 놓아 주세요</b><span class="where"></span></p>
+      </div>
     </div>
     <div class="fields">
       <label>이름<input name="person" maxlength="40" autocomplete="name"></label>
@@ -223,7 +241,7 @@ textarea { resize: vertical; }
     <p class="error" role="alert" hidden></p>
     <div class="actions">
       <button type="button" id="use-cancel">닫기</button>
-      <button class="primary" id="use-save">등록</button>
+      <button class="primary" id="use-save">약속하고 등록하기</button>
     </div>
   </form>
 </dialog>
@@ -430,8 +448,8 @@ function use(item) {
   using = item;
   useForm.reset();
   showError(useForm, "");
-  $("#use .where").textContent = item.location;
-  $("#use .where + b").textContent = [title(item), item.slot && `박스 ${item.slot}`].filter(Boolean).join(" · ");
+  $("#use .where").textContent = [item.location, item.slot && `박스 ${item.slot}`].filter(Boolean).join(" · ");
+  $("#use .item").textContent = title(item);
   useForm.elements.person.value = localStorage.getItem("altis-parts-person") || "";
   useForm.elements.qty.value = 1;
   $("#use").showModal();
