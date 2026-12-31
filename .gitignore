@@ -4,3 +4,5 @@ __pycache__/
 dist/
 assets/videos/altis_member_vid.mp4
 parts-device/**/secrets.h
+parts-device/.pio/
+parts-device/.vscode/

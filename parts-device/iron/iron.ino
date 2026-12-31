@@ -1,8 +1,8 @@
 // 인두기 전원 장치. 사이트에서 사용 등록을 하면 릴레이가 켜집니다.
-// 보드: ESP32-C3 SuperMini (esp32 보드 패키지 3.3 이상)
+// 보드: ESP32-C3 SuperMini
 #include <HTTPClient.h>
-#include <NetworkClientSecure.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include "secrets.h"
 
 const char* URL = "https://altis-parts.flash7-mission-relay.workers.dev/api/device";
@@ -36,7 +36,7 @@ void setRelay(bool on) {
   xTaskNotifyGive(netTask);  // 바뀐 상태를 바로 서버에 알립니다.
 }
 
-void poll(NetworkClientSecure& client) {
+void poll(WiFiClientSecure& client) {
   HTTPClient http;
   http.setConnectTimeout(8000);
   http.setTimeout(8000);
@@ -61,8 +61,12 @@ void poll(NetworkClientSecure& client) {
 }
 
 void network(void*) {
-  NetworkClientSecure client;
+  WiFiClientSecure client;
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
   client.setCACertBundle(caStart, caEnd - caStart);
+#else
+  client.setCACertBundle(caStart);
+#endif
   for (;;) {
     if (WiFi.status() == WL_CONNECTED) poll(client);
     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(POLL_MS));

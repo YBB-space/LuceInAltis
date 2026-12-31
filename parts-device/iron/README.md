@@ -31,10 +31,12 @@
 
 ## 코드 넣기
 
-1. 아두이노 IDE의 보드 매니저에서 `esp32`(Espressif) 3.3 이상을 설치합니다.
+1. VS Code에 PlatformIO 확장을 설치하고 `parts-device` 폴더를 엽니다.
 2. 인두기 페이지에서 관리자 모드를 켜고, 인두기를 눌러 "연결 키 만들기"를 누릅니다.
-3. `secrets.example.h`를 `secrets.h`로 복사하고 와이파이와 연결 키를 적습니다. 이 파일은 GitHub에 올리지 않습니다.
-4. 보드를 "Nologo ESP32C3 Super Mini"로 고르고 `iron.ino`를 업로드합니다. 업로드가 시작되지 않으면 BOOT를 누른 채 RESET을 한 번 누르고 다시 합니다.
+3. `secrets.example.h`를 `secrets.h`로 복사하고 와이파이와 연결 키를 적습니다. 비밀번호가 없는 와이파이면 `""`로 둡니다. 이 파일은 GitHub에 올리지 않습니다.
+4. 아래쪽 줄의 → (PlatformIO: Upload)를 누릅니다. 업로드가 시작되지 않으면 BOOT를 누른 채 RESET을 한 번 누르고 다시 합니다.
+
+아두이노 IDE를 쓰려면 `esp32`(Espressif) 3.3 이상을 설치하고 보드를 "Nologo ESP32C3 Super Mini"로 고릅니다.
 
 와이파이는 2.4GHz여야 하고, 접속할 때 로그인 창이 뜨는 와이파이는 쓸 수 없습니다. SuperMini는 보드에 따라 안테나 신호가 약할 수 있습니다. 금속 케이스에 넣지 말고, 연결이 계속 안 되면 `setup()`의 `WiFi.begin(...)` 다음 줄에 `WiFi.setTxPower(WIFI_POWER_8_5dBm);`를 넣어 봅니다.
 
