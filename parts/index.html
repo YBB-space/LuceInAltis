@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://altis-parts.flash7-mission-relay.workers.dev http://localhost:8787; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://altis-parts.flash7-mission-relay.workers.dev http://localhost:8787; form-action 'none'; base-uri 'none'">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>ALTIS 전자팀 물품</title>
@@ -11,245 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;600&family=Sora:wght@400;600&display=swap" rel="stylesheet">
-<style>
-:root {
-  color-scheme: light; --width: 860px;
-  --bg: #fff; --ink: #17191a; --soft: #6b7073; --line: #e9ebec; --fill: #f1f3f4; --fill-more: #e5e8ea; --field: #fff; --sheet: #fff;
-  --search: #f4f5f6; --search-line: transparent; --answer: #fff0ea; --chip: #fff; --accent: #cf4a1f; --bad: #c62f22;
-}
-/* 노션 안에서 열리면 노션의 어두운 배경(#191919)에 맞춥니다. */
-:root.notion {
-  color-scheme: dark;
-  --bg: #191919; --ink: #ededec; --soft: #a3a3a0; --line: #2f2f2f; --fill: #2a2a2a; --fill-more: #363636; --field: #202020; --sheet: #202020;
-  --search: #242424; --search-line: #363636; --answer: #2b2420; --chip: #3a322d; --accent: #ec9470; --bad: #ff9a90;
-}
-.notion header.wrap { padding-top: 16px; }
-* { box-sizing: border-box; }
-[hidden] { display: none !important; }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Sora", "Noto Sans KR", -apple-system, sans-serif; letter-spacing: -.015em; word-break: keep-all; overflow-wrap: anywhere; }
-button, input, textarea, select { font: inherit; color: inherit; }
-button { cursor: pointer; border: 0; background: var(--fill); border-radius: 10px; min-height: 44px; padding: 0 16px; white-space: nowrap; }
-button:hover { background: var(--fill-more); }
-button:disabled { opacity: .5; cursor: default; }
-.primary { background: var(--ink); color: var(--bg); font-weight: 600; }
-.primary:hover { background: var(--ink); opacity: .85; }
-.quiet { background: none; color: var(--soft); }
-.danger { color: var(--bad); }
-h2:focus { outline: 0; }
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-input, textarea { width: 100%; min-height: 44px; padding: 9px 12px; background: var(--field); border: 1px solid var(--line); border-radius: 10px; }
-h1, h2, p { margin: 0; }
-
-.wrap { max-width: var(--width); margin: auto; padding: 0 24px; }
-.bar-buttons { display: flex; gap: 8px; margin-left: auto; }
-.bar-buttons button { font-size: 15px; }
-
-header.wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-top: 44px; }
-#usage { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; color: var(--soft); font-size: 14px; }
-.meter { width: 200px; height: 6px; border-radius: 3px; background: var(--fill-more); overflow: hidden; }
-.meter i { display: block; height: 100%; width: 0; background: var(--accent); }
-h1 { font-size: 34px; line-height: 1.25; letter-spacing: -.04em; font-weight: 600; }
-/* 검색창은 화면을 내려도 위에 남습니다. */
-.finder { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 18px 0 14px; }
-.finder label { position: relative; display: block; }
-.finder svg { position: absolute; left: 22px; top: 50%; translate: 0 -50%; width: 22px; height: 22px; fill: none; stroke: var(--soft); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
-#search { min-height: 62px; padding: 0 22px 0 58px; font-size: 18px; background: var(--search); border: 1.5px solid var(--search-line); border-radius: 31px; }
-#search:focus { outline: 0; border-color: var(--accent); }
-#search::placeholder { color: var(--soft); opacity: 1; }
-#search::-webkit-search-cancel-button { filter: grayscale(1) opacity(.6); cursor: pointer; }
-/* 결과가 줄어도 화면이 위로 튀지 않도록 높이를 지킵니다. */
-.layout { padding-top: 6px; padding-bottom: 48px; min-height: 100vh; }
-body:has(dialog[open]) { overflow: hidden; }
-
-.filters { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); margin-bottom: 28px; }
-#drawers { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
-#drawers button { flex: none; position: relative; background: none; border-radius: 0; min-height: 50px; padding: 0 11px; color: var(--soft); font-weight: 600; font-size: 15px; }
-#drawers button:first-child { padding-left: 0; }
-#drawers button > span:last-child { margin-left: 5px; font-weight: 400; font-size: 13px; font-variant-numeric: tabular-nums; }
-#drawers small { display: none; }
-#drawers button:hover { color: var(--ink); }
-#drawers .none { opacity: .4; }
-#drawers button[aria-pressed=true], #drawers .lit { color: var(--ink); opacity: 1; box-shadow: inset 0 -2px var(--ink); }
-#drawers .lit { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
-#kind { flex: none; min-height: 40px; padding: 0 34px 0 14px; border: 0; border-radius: 10px; font-size: 14px; cursor: pointer; appearance: none; background: var(--fill) linear-gradient(45deg, transparent 50%, var(--soft) 50%) calc(100% - 18px) 18px / 5px 5px no-repeat; background-image: linear-gradient(45deg, transparent 50%, var(--soft) 50%), linear-gradient(-45deg, transparent 50%, var(--soft) 50%); background-position: calc(100% - 18px) 18px, calc(100% - 13px) 18px; background-size: 5px 5px; }
-#kind option { background: var(--field); color: var(--ink); }
-
-/* 찾는 동안 목록 자리가 우주가 되고, 로켓이 별 사이를 돌아다닙니다. */
-.searching .filters, .searching #list, .searching footer { display: none; }
-#loading { position: relative; height: 160px; max-width: 300px; margin: clamp(60px, 15vh, 140px) auto 0; display: grid; place-items: center; text-align: center; }
-#space { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-#space .star { fill: var(--soft); animation: twinkle 2.4s infinite ease-in-out; }
-#space .spark { fill: var(--accent); }
-#space .planet { fill: var(--fill); }
-#space .crater { fill: var(--fill-more); }
-#space .ring { fill: none; stroke: var(--fill-more); stroke-width: 4; }
-#space .trail { fill: none; stroke: var(--accent); stroke-linecap: round; }
-#space .hull { fill: #fff; stroke: #17191a; stroke-opacity: .16; }
-#space .shade { fill: #17191a; opacity: .1; }
-#space .fin, #space .nose { fill: var(--accent); }
-#space .nozzle { fill: #4a5054; }
-#space .flame { fill: #f08a3c; transform-origin: 40px 28px; animation: burn .14s infinite alternate ease-in-out; }
-#space .core { fill: #ffe2a8; transform-origin: 40px 28px; animation: burn .1s infinite alternate-reverse ease-in-out; }
-#loading p { position: relative; }
-#loading b { display: block; font-size: 14px; letter-spacing: -.02em; }
-#loading span { display: block; color: var(--soft); font-size: 12px; }
-@keyframes twinkle { 50% { opacity: .15; } }
-@keyframes burn { from { transform: scaleX(.72); } to { transform: scaleX(1.05); } }
-
-#answer { background: var(--answer); border-radius: 20px; padding: 24px 28px; margin-bottom: 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 20px; align-items: center; }
-#answer .best { all: unset; box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 24px; align-items: center; }
-button.best { cursor: pointer !important; }
-#answer .best:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
-#answer .where { font-weight: 600; font-size: 52px; line-height: 1; letter-spacing: -.05em; color: var(--accent); }
-#answer .where.long { font-size: 32px; }
-#answer .what { display: grid; gap: 2px; }
-#answer .what b { font-size: 20px; line-height: 1.3; }
-#answer .what span { color: var(--soft); font-size: 15px; }
-#answer .take { background: var(--ink); color: var(--bg); font-weight: 600; }
-#answer .others { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }
-#answer .others > span:first-child { margin-right: 6px; color: var(--soft); }
-#answer .other { min-height: 36px; display: inline-flex; align-items: center; padding: 4px 14px; background: var(--chip); border-radius: 18px; white-space: normal; text-align: left; font-size: 14px; }
-
-section { margin-bottom: 36px; }
-section h2 { display: flex; align-items: baseline; gap: 8px; font-size: 20px; font-weight: 600; margin-bottom: 6px; }
-section h2 span { color: var(--soft); font-weight: 400; font-size: 14px; }
-ul { list-style: none; margin: 0; padding: 0; }
-li { display: grid; grid-template-columns: minmax(0, 1fr) 148px; align-items: center; gap: 16px; }
-li + li { border-top: 1px solid var(--line); }
-.open { all: unset; box-sizing: border-box; display: grid; gap: 2px; align-content: center; padding: 13px 0; min-height: 72px; }
-button.open { cursor: pointer; }
-button.open:hover, button.best:hover { background: none !important; }
-button.open:hover .name { color: var(--accent); }
-.open:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 6px; }
-.name { font-weight: 600; font-size: 16px; }
-.name small { font-weight: 400; font-size: 14px; color: var(--soft); margin-left: 8px; }
-.sub { color: var(--soft); font-size: 14px; }
-.sub b { font-weight: 600; color: var(--ink); margin-right: 8px; }
-.qty { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
-.qty button { padding: 0; font-size: 20px; line-height: 1; }
-li.view { grid-template-columns: minmax(0, 1fr) auto; }
-.use { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
-.use button { flex: none; min-height: 40px; font-size: 14px; padding: 0 14px; }
-.count, .qty output { font-weight: 600; font-variant-numeric: tabular-nums; }
-.count.unknown { color: var(--soft); font-weight: 400; font-size: 14px; }
-.ask { width: 100%; font-size: 14px; padding: 0 8px; }
-.empty { padding: 72px 16px; text-align: center; color: var(--soft); display: grid; gap: 14px; justify-items: center; }
-footer { display: flex; justify-content: flex-end; }
-
-dialog { width: min(560px, 100%); max-height: 100dvh; border: 0; border-radius: 20px; background: var(--sheet); color: var(--ink); padding: 26px; }
-#login, #ask { width: min(360px, 100%); }
-#ask .edit { display: grid; gap: 14px; }
-#ask .edit .about { margin: 0; }
-#ask [hidden] { display: none; }
-#ask .who { font-size: 28px; font-weight: 600; line-height: 1.25; letter-spacing: -.04em; color: var(--accent); overflow-wrap: anywhere; }
-#ask .how { margin-top: 4px; overflow-wrap: anywhere; }
-#ask .how a { color: inherit; }
-#ask .how:empty { display: none; }
-#use { width: min(420px, 100%); }
-.about { color: var(--soft); font-size: 14px; margin: 14px 0 0; }
-.item { margin: 0 0 2px; font-weight: 600; color: var(--soft); }
-.promise:focus { outline: none; }
-.promise { padding: 4px 0 6px; margin-bottom: 18px; display: grid; gap: 16px; }
-.promise[hidden] { display: none; }
-.promise .motto { font-size: 25px; line-height: 1.3; font-weight: 600; letter-spacing: -.04em; padding-bottom: 2px; }
-.rule { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 14px; color: var(--soft); }
-.rule svg { width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: var(--answer); fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.rule b { display: block; font-size: 15px; color: var(--ink); }
-#use .where { margin: 0 0 16px; color: var(--accent); font-weight: 600; font-size: 28px; line-height: 1.2; letter-spacing: -.04em; }
-#done { width: min(360px, 100%); text-align: center; }
-#done .shelf { display: block; width: 100%; background: var(--search); border-radius: 16px; }
-#done .back { fill: var(--soft); }
-#done .front { fill: var(--fill-more); }
-#done .plate { fill: var(--bg); }
-#done .board { fill: var(--line); }
-#done text { fill: var(--ink); font-size: 19px; font-weight: 600; text-anchor: middle; }
-#done text.long { font-size: 11px; letter-spacing: -.02em; }
-#done .side text { fill: var(--soft); }
-#done .side { opacity: .75; }
-#done .mine .back { fill: #7d2a10; }
-#done .mine .front { fill: var(--accent); }
-#done .part rect { fill: #2b3033; }
-:root.notion #done .part rect { fill: #5b6468; }
-#done .part circle { fill: #fff; opacity: .6; }
-#done .part .legs { stroke: #a9afb2; stroke-width: 4; }
-#done .puff { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; opacity: 0; }
-#done .where { color: var(--accent); font-weight: 600; font-size: 28px; line-height: 1.2; letter-spacing: -.04em; margin: 20px 0 8px; }
-#done h2 { font-size: 18px; margin-bottom: 2px; overflow-wrap: anywhere; }
-#done h2 + p { color: var(--soft); }
-/* 부품이 떨어져 박스에 들어가고, 박스가 살짝 눌렸다 돌아옵니다. */
-#done[open] .part { transform-box: fill-box; transform-origin: center; animation: drop .5s .15s both cubic-bezier(.55, 0, .9, .6); }
-#done[open] .land { transform-origin: 160px 157px; animation: squash .45s .63s ease-out; }
-#done[open] .puff { animation: puff .45s .65s ease-out; }
-#done[open] .where { animation: rise .35s .75s both ease-out; }
-@keyframes drop { from { transform: translateY(-112px) rotate(-50deg); } }
-@keyframes squash { 25% { transform: scale(1.07, .88); } 60% { transform: scale(.98, 1.04); } }
-@keyframes puff { from { opacity: 1; stroke-dasharray: 0 20; } 60% { opacity: 1; stroke-dasharray: 16 20; } to { opacity: 0; } }
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
-#done button { width: 100%; margin-top: 22px; min-height: 50px; }
-#log-list { max-height: 60dvh; overflow-y: auto; }
-#log-list li { padding: 10px 14px; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
-#log-list time { color: var(--soft); font-size: 14px; }
-dialog { overscroll-behavior: contain; }
-dialog::backdrop { background: rgb(0 0 0 / .45); }
-dialog h2 { font-size: 20px; margin-bottom: 16px; }
-.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.wide { grid-column: 1 / -1; }
-label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
-label input, label textarea { font-size: 16px; font-weight: 400; }
-textarea { resize: vertical; }
-.error { color: var(--bad); font-size: 14px; }
-.hint { background: var(--fill); border-radius: 10px; padding: 6px 6px 6px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 18px; }
-.actions .danger { margin-right: auto; }
-
-#toast { position: fixed; left: 50%; bottom: 22px; translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: 12px; background: var(--ink); color: var(--bg); padding: 8px 10px 8px 18px; border-radius: 14px; min-height: 48px; max-width: calc(100vw - 32px); }
-#toast button { background: none; border: 1px solid currentColor; color: inherit; min-height: 36px; padding: 0 12px; }
-
-
-@media (max-width: 700px) {
-  .wrap { padding: 0 18px; }
-  .bar-buttons { gap: 6px; }
-  .bar-buttons button { padding: 0 11px; font-size: 14px; }
-  header.wrap { padding-top: 22px; gap: 12px; }
-  .admin .bar-buttons { flex-basis: 100%; margin: 0; }
-  .admin .bar-buttons button { flex: 1 1 auto; padding: 0 6px; font-size: 13px; }
-  #ask-open span { display: none; }
-  h1 { font-size: 23px; }
-  .finder { padding: 14px 0 10px; }
-  .finder svg { left: 17px; width: 20px; height: 20px; }
-  #search { min-height: 54px; padding: 0 14px 0 45px; font-size: 16px; }
-  #search::placeholder { font-size: 13px; letter-spacing: -.03em; }
-  .filters { flex-wrap: wrap; gap: 12px; border: 0; margin-bottom: 20px; }
-  #drawers { flex-basis: 100%; margin: 0 -18px; padding: 0 18px; border-bottom: 1px solid var(--line); }
-  #drawers button { padding: 0 9px; }
-  #answer { padding: 20px; grid-template-columns: minmax(0, 1fr); border-radius: 18px; }
-  #loading { margin-top: 48px; } /* 키보드에 가리지 않을 만큼만 내립니다. */
-  #answer .best { gap: 4px 18px; }
-  #answer .where { font-size: 46px; }
-  #answer .where.long { font-size: 24px; }
-  #answer .what b { font-size: 18px; }
-  li { grid-template-columns: minmax(0, 1fr) 124px; gap: 10px; }
-  .use { gap: 10px; }
-  .use .unknown { max-width: 3em; line-height: 1.3; }
-  .qty { grid-template-columns: 40px 1fr 40px; }
-  #kind { font-size: 16px; }
-  /* 창은 위쪽에 카드로 띄워, 키보드가 올라와도 가려지거나 움직이지 않습니다. */
-  dialog { inset: 12px 12px auto; margin: 0; width: auto !important; max-width: none; max-height: calc(100dvh - 24px); border-radius: 24px; padding: 24px 20px 20px; }
-  dialog label input, dialog label textarea { min-height: 50px; border-radius: 12px; background: var(--search); border-color: transparent; }
-  dialog .actions { flex-wrap: nowrap; }
-  dialog .actions button { flex: 1; min-height: 52px; border-radius: 14px; }
-  dialog .actions .primary { flex: 2; }
-  dialog .actions .danger { flex: none; margin: 0; }
-  #use .fields { grid-template-columns: minmax(0, 1fr) 96px; gap: 14px 10px; }
-  #use .where { font-size: 30px; }
-  .promise .motto { font-size: 27px; }
-  #done .shelf { border-radius: 14px; }
-  #done button { min-height: 52px; border-radius: 14px; }
-  /* 물품 수정은 길어서 화면을 채우고 안에서 넘겨 봅니다. */
-  #editor { inset: 0; height: 100%; max-height: none; border-radius: 0; padding-bottom: 45vh; }
-}
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-</style>
+<link rel="stylesheet" href="style.css?v=1">
 <script>if (/Notion\//.test(navigator.userAgent) || window.self !== window.top || location.search.includes("notion")) document.documentElement.classList.add("notion");</script>
 </head>
 <body>
@@ -257,7 +19,7 @@ textarea { resize: vertical; }
   <header class="wrap">
     <h1>어떤 물품을 찾으세요?</h1>
     <div class="bar-buttons">
-      <button id="ask-open"><span>관리자 </span>문의</button>
+      <a class="button" href="iron/" data-page>인두기</a>
       <button id="admin">관리자</button>
       <button id="logs" hidden>이용 기록</button>
       <button id="leave" hidden>관리자 나가기</button>
@@ -273,7 +35,7 @@ textarea { resize: vertical; }
     <main>
       <div id="loading" role="status" hidden>
         <svg id="space" aria-hidden="true"></svg>
-        <p><b>AI가 찾고 있어요</b><span aria-hidden="true"></span></p>
+        <p><b>찾으러 가는 중!</b><span aria-hidden="true"></span></p>
       </div>
       <div id="answer" aria-live="polite" hidden></div>
       <div class="filters"><nav id="drawers" aria-label="보관 위치"></nav><select id="kind" aria-label="종류"></select></div>
@@ -286,24 +48,11 @@ textarea { resize: vertical; }
 </div>
 
 <dialog id="ask" aria-labelledby="ask-title">
-  <form novalidate>
-    <h2 id="ask-title"></h2>
-    <div class="view">
-      <p class="who"></p>
-      <p class="how"></p>
-      <p class="about">물품이 고장 났거나 안 보일 때, 재고가 다를 때 편하게 말해 주세요.</p>
-    </div>
-    <div class="edit">
-      <label>관리자 이름<input name="name" maxlength="100" autocomplete="off" placeholder="여러 명이면 쉼표로 나눠 주세요"></label>
-      <label>연락 방법 (선택)<input name="contact" maxlength="200" autocomplete="off" placeholder="예: 카카오톡 오픈채팅 주소"></label>
-      <p class="about">로그인하지 않은 사람도 볼 수 있어요.</p>
-    </div>
-    <p class="error" role="alert" hidden></p>
-    <div class="actions">
-      <button type="button" id="ask-cancel">닫기</button>
-      <button class="primary" id="ask-save">저장</button>
-    </div>
-  </form>
+  <p class="item"></p>
+  <h2 id="ask-title">마음대로 사용하지<br>말아 주세요</h2>
+  <p>쓰기 전에 관리자에게 먼저 문의해 주세요.</p>
+  <p class="who"><span>문의할 관리자</span><b></b></p>
+  <button id="ask-close" class="primary">알겠어요</button>
 </dialog>
 
 <dialog id="login" aria-labelledby="login-title">
@@ -407,6 +156,8 @@ textarea { resize: vertical; }
       <label>크기<input name="size" maxlength="60" autocomplete="off" placeholder="예: S0603"></label>
       <label>값<input name="value" maxlength="60" autocomplete="off" placeholder="예: 10kΩ"></label>
       <label class="wide">검색 키워드<input name="tags" maxlength="200" autocomplete="off" placeholder="비워 두면 AI가 채워요. 예: 기압, 고도 센서"></label>
+      <label class="check wide"><input id="guarded" type="checkbox">이용 등록 대신 이용 문의 받기</label>
+      <label class="wide" id="keeper" hidden>문의할 관리자 이름<input name="keeper" maxlength="60" autocomplete="off" placeholder="예: 홍길동"></label>
       <label class="wide">비고<textarea name="note" rows="2" maxlength="300"></textarea></label>
     </div>
     <p class="error" role="alert" hidden></p>
@@ -423,73 +174,14 @@ textarea { resize: vertical; }
 <div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
 
 <script src="config.js"></script>
+<script src="common.js?v=1"></script>
 <script>
-const $ = (s, root = document) => root.querySelector(s);
-const sort = (list) => list.sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
-const uniq = (list) => sort([...new Set(list.filter(Boolean))]);
-// 노션 같은 다른 사이트 안에서는 브라우저가 저장을 막을 수 있습니다. 그때는 화면이 열려 있는 동안만 기억합니다.
-const memory = {};
-const keep = (store, key) => ({
-  get: () => { try { return window[store].getItem(key) || ""; } catch { return memory[key] || ""; } },
-  set: (v) => { memory[key] = v; try { v ? window[store].setItem(key, v) : window[store].removeItem(key); } catch {} },
-});
-const tokenStore = keep("sessionStorage", "altis-parts-token"), personStore = keep("localStorage", "altis-parts-person");
-const saved = { get token() { return tokenStore.get(); }, set token(t) { tokenStore.set(t); } };
-let items = [], place = "", kind = "", editing = null, toastTimer, searchTimer, searchRun = 0, searching = false, nearby = [], lit = "", resting = false;
+let items = [], place = "", kind = "", editing = null, searchTimer, searchRun = 0, searching = false, nearby = [], lit = "", resting = false;
 
-function el(tag, props = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), props);
-  node.append(...children);
-  return node;
-}
 const KINDS = { Sensor: "센서", MCU: "MCU", SBC: "소형 컴퓨터", RES: "저항", CAP: "콘덴서", BAT: "배터리", "Cable / Uploader": "케이블·업로더", Others: "기타" };
 const title = (i) => i.name || i.value;
 const spec = (i) => [i.size, i.name && i.value].filter(Boolean).join(" · ");
 
-async function api(path, method = "GET", body) {
-  let res;
-  try {
-    res = await fetch(`${window.API_URL}/api/${path}`, { method, headers: { ...(body && { "Content-Type": "application/json" }), ...(saved.token && { Authorization: `Bearer ${saved.token}` }) }, body: body && JSON.stringify(body) });
-  } catch {
-    throw new Error("인터넷 연결을 확인하고 다시 해 주세요.");
-  }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    if (res.status === 401 && path !== "login") { saved.token = ""; render(); askPassword(data.error); }
-    throw Object.assign(new Error(data.error || "문제가 생겼어요. 다시 해 주세요."), { status: res.status });
-  }
-  return data;
-}
-
-function toast(text, undo) {
-  clearTimeout(toastTimer);
-  $("#toast span").textContent = text;
-  const button = $("#toast button");
-  button.hidden = !undo;
-  button.onclick = () => { $("#toast").hidden = true; undo(); };
-  $("#toast").hidden = false;
-  toastTimer = setTimeout(() => { $("#toast").hidden = true; }, undo ? 8000 : 3500);
-}
-// 휴대폰에서는 창을 열자마자 키보드가 올라와 화면이 흔들리지 않도록, 손으로 누를 때만 입력을 시작합니다.
-const touch = matchMedia("(pointer: coarse)").matches;
-function show(dialog, input) {
-  const heading = $("h2", dialog);
-  heading.tabIndex = -1;
-  heading.autofocus = true;
-  if (!dialog.open) dialog.showModal();
-  dialog.scrollTop = 0;
-  (touch || !input ? heading : input).focus({ preventScroll: true });
-}
-function showError(form, message) {
-  const p = $(".error", form);
-  p.textContent = message;
-  p.hidden = !message;
-}
-
-function askPassword(message = "") {
-  showError($("#login"), message);
-  if (!$("#login").open) show($("#login"), $("#login input"));
-}
 async function load() {
   items = await api("items");
   render();
@@ -525,7 +217,7 @@ let looking = -1;
 function lookNext() {
   const places = [...new Set(items.map((i) => i.location).filter(Boolean))].sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
   looking = (looking + 1) % (places.length || 1);
-  $("#loading span").textContent = places.length ? `${places[looking]} 살펴보는 중` : "";
+  $("#loading span").textContent = places.length ? `${places[looking]} 박스 들여다보는 중…` : "";
 }
 setInterval(() => { if (searching) lookNext(); }, 700);
 
@@ -544,7 +236,7 @@ function openSpace() {
   const random = (n) => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
   const stars = Array.from({ length: 22 }, (_, n) => {
     const x = random(n + 1) * w, y = random(n + 101) * h, wait = `style="animation-delay:${-random(n + 201) * 2.4}s"`;
-    if (Math.abs(x - w / 2) < 62 && Math.abs(y - h / 2) < 26) return ""; // 글자 뒤는 비워 둡니다.
+    if (Math.abs(x - w / 2) < 70 && Math.abs(y - h / 2) < 26) return ""; // 글자 뒤는 비워 둡니다.
     return n % 9 ? `<circle class="star" ${wait} cx="${x}" cy="${y}" r="${.5 + random(n + 301) * .6}"/>`
       : `<path class="star spark" ${wait} d="M${x} ${y - 3}q.4 2.6 3 3-2.6.4-3 3-.4-2.6-3-3 2.6-.4 3-3z"/>`;
   }).join("");
@@ -561,16 +253,12 @@ function openSpace() {
 }
 
 function render() {
-  const admin = !!saved.token;
-  document.body.classList.toggle("admin", admin);
-  $("#admin").hidden = admin;
-  $("#logs").hidden = !admin;
+  renderAdmin();
   const leaving = searching && $("#loading").hidden;
   document.body.classList.toggle("searching", searching);
   $("#loading").hidden = !searching;
   if (leaving) { lookNext(); openSpace(); }
-  if (!admin) $("#usage").hidden = true;
-  $("#add").hidden = $("#leave").hidden = !admin;
+  if (!saved.token) $("#usage").hidden = true;
   const words = $("#search").value.toLowerCase().split(/\s+/).filter(Boolean);
   let found = items.filter((i) => {
     const text = [i.name, i.value, i.size, i.slot, i.type, i.location, i.tags, i.note].join(" ").toLowerCase();
@@ -610,16 +298,28 @@ function render() {
   $("#list").replaceChildren(...groups);
 }
 
+// 관리자 이름이 적힌 물품은 바로 쓰지 못하고, 먼저 문의하라고 알려 줍니다.
+function useButton(i, className = "") {
+  const text = i.keeper ? "이용 문의" : "이용 등록";
+  const button = el("button", { className: i.keeper ? `guard ${className}` : className, textContent: text, onclick: () => (i.keeper ? ask(i) : use(i)) });
+  button.setAttribute("aria-label", `${title(i)} ${text}`);
+  return button;
+}
+function ask(item) {
+  $("#ask .item").textContent = title(item);
+  $("#ask .who b").textContent = item.keeper;
+  show($("#ask"));
+}
+
 function row(i) {
   const admin = !!saved.token;
   const open = el(admin ? "button" : "div", { className: "open", onclick: admin ? () => edit(i) : null },
     el("span", { className: "name" }, title(i), spec(i) ? el("small", { textContent: spec(i) }) : ""),
     el("span", { className: "sub" }, i.slot ? el("b", { textContent: `박스 ${i.slot}` }) : "",
-      [i.tags.split(",").slice(0, 3).map((t) => t.trim()).filter(Boolean).join(", "), i.note].filter(Boolean).join(" · ")));
+      [i.tags.split(",").slice(0, 3).map((t) => t.trim()).filter(Boolean).join(", "), i.note, admin && i.keeper && `${i.keeper}에게 먼저 문의`].filter(Boolean).join(" · ")));
   let qty;
   if (!admin) {
-    const button = el("button", { textContent: "이용 등록", onclick: () => use(i) });
-    button.setAttribute("aria-label", `${title(i)} 이용 등록`);
+    const button = useButton(i);
     qty = el("div", { className: "use" }, el("span", { className: i.qty === null ? "count unknown" : "count", textContent: i.qty === null ? "수량 미입력" : `${i.qty.toLocaleString()}개` }), button);
   } else if (i.qty === null) {
     qty = el("button", { className: "ask", textContent: "수량 입력", onclick: () => edit(i, "qty") });
@@ -695,20 +395,18 @@ $("#done-close").onclick = () => $("#done").close();
 $("#use-cancel").onclick = () => $("#use .promise").hidden ? $("#use").close() : useStep(false);
 
 let logs = [];
-const logTime = (l) => new Date(l.created_at.replace(" ", "T") + "Z").toLocaleString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" });
 $("#logs").onclick = async () => {
   try { logs = await api("logs"); } catch (e) { if (e.status !== 401) toast(e.message); return; }
   $("#log-list").replaceChildren(logs.length
     ? el("ul", {}, ...logs.map((l) => el("li", {},
       el("span", {}, el("b", { textContent: l.person }), ` · ${l.item_name} ${l.qty.toLocaleString()}개`),
-      el("time", { textContent: logTime(l) }),
+      el("time", { textContent: localTime(l.created_at) }),
       el("span", { className: "sub note", textContent: [l.location, l.note].filter(Boolean).join(" · ") }))))
     : el("div", { className: "empty" }, "아직 이용 기록이 없어요."));
   $("#log-export").hidden = !logs.length;
   show($("#log"));
 };
-$("#log-close").onclick = () => $("#log").close();
-$("#log-export").onclick = () => download("전자팀 이용 기록", [["시각", "이름", "물품", "보관 위치", "수량", "용도"], ...logs.map((l) => [logTime(l), l.person, l.item_name, l.location, l.qty, l.note])]);
+$("#log-export").onclick = () => download("전자팀 이용 기록", [["시각", "이름", "물품", "보관 위치", "수량", "용도"], ...logs.map((l) => [localTime(l.created_at), l.person, l.item_name, l.location, l.qty, l.note])]);
 
 const form = $("#editor form");
 function options() {
@@ -728,9 +426,15 @@ function edit(item, focus = "name") {
   $("#more").hidden = !!item;
   const start = item || { location: place, type: kind };
   for (const [key, value] of Object.entries(start)) if (form.elements[key]) form.elements[key].value = value ?? "";
+  guard(!!start.keeper);
   options();
   show($("#editor"), form.elements[focus]);
 }
+function guard(on) {
+  $("#guarded").checked = on;
+  $("#keeper").hidden = !on;
+}
+$("#guarded").onchange = (e) => { guard(e.target.checked); if (e.target.checked) form.elements.keeper.focus(); };
 form.elements.location.addEventListener("input", options);
 form.elements.name.addEventListener("input", () => {
   const name = form.elements.name.value.trim().toLowerCase();
@@ -743,6 +447,8 @@ form.elements.name.addEventListener("input", () => {
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (form.elements.qty.validity.badInput) return showError(form, "수량은 숫자로 입력해 주세요.");
+  if (!$("#guarded").checked) form.elements.keeper.value = "";
+  else if (!form.elements.keeper.value.trim()) return showError(form, "문의할 관리자 이름을 적어 주세요.");
   const more = event.submitter?.value === "more";
   const data = Object.fromEntries(new FormData(form));
   const buttons = form.querySelectorAll(".actions button");
@@ -753,7 +459,8 @@ form.addEventListener("submit", async (event) => {
       : await api("items", "POST", data);
     put(stored);
     if (more) {
-      for (const key of ["name", "qty", "size", "value", "tags", "note"]) form.elements[key].value = "";
+      for (const key of ["name", "qty", "size", "value", "tags", "note", "keeper"]) form.elements[key].value = "";
+      guard(false);
       $("#same").hidden = true;
       showError(form, "");
       options();
@@ -825,70 +532,20 @@ async function findBest() {
     el(tag, { className: "best", onclick: open(best) },
       el("span", { className: best.location.length > 3 ? "where long" : "where", textContent: best.location }),
       el("span", { className: "what" }, el("b", { textContent: title(best) }), el("span", { textContent: [best.slot && `박스 ${best.slot}`, spec(best), amount].filter(Boolean).join(" · ") }))),
-    ...(saved.token ? [] : [el("button", { className: "take", textContent: "이용 등록", onclick: () => use(best) })]),
+    ...(saved.token ? [] : [useButton(best, "take")]),
     ...(rest.length ? [el("div", { className: "others" }, el("span", { textContent: "이것도 있어요" }), ...rest.map((i) => el(tag, { className: "other", textContent: `${title(i)} · ${i.location}`, onclick: open(i) })))] : []));
 }
 
-function download(name, lines) {
-  // =, +, -, @로 시작하는 글은 엑셀이 수식으로 실행하지 못하게 막습니다.
-  const cell = (v) => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replaceAll('"', '""')}"`; };
-  const url = URL.createObjectURL(new Blob(["\ufeff" + lines.map((l) => l.map(cell).join(",")).join("\r\n")], { type: "text/csv" }));
-  el("a", { href: url, download: `${name} ${new Date().toLocaleDateString("sv")}.csv` }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 $("#export").onclick = () => {
-  const keys = ["location", "slot", "type", "name", "size", "value", "qty", "tags", "note"];
-  download("전자팀 물품", [["보관 위치", "박스", "종류", "이름", "크기", "값", "수량", "검색 키워드", "비고"], ...items.map((i) => keys.map((k) => i[k]))]);
+  const keys = ["location", "slot", "type", "name", "size", "value", "qty", "tags", "note", "keeper"];
+  download("전자팀 물품", [["보관 위치", "박스", "종류", "이름", "크기", "값", "수량", "검색 키워드", "비고", "문의할 관리자"], ...items.map((i) => keys.map((k) => i[k]))]);
 };
-$("#admin").onclick = () => askPassword();
-$("#leave").onclick = () => { saved.token = ""; render(); if (!$("#answer").hidden) findBest(); toast("관리자 모드에서 나왔어요."); };
-$("#login-cancel").onclick = () => $("#login").close();
-const askForm = $("#ask form");
-$("#ask-open").onclick = async () => {
-  const admin = Boolean(saved.token);
-  let contact;
-  $("#ask-open").disabled = true;
-  try { contact = await api("contact"); }
-  catch (e) { return toast(e.message); }
-  finally { $("#ask-open").disabled = false; }
-  $("#ask h2").textContent = admin ? "문의할 관리자" : "관리자에게 문의해 주세요";
-  $("#ask .view").hidden = admin;
-  $("#ask .edit").hidden = $("#ask-save").hidden = !admin;
-  $("#ask .who").textContent = contact.name || "전자팀 관리자";
-  // 주소와 전화번호는 눌러서 바로 열 수 있게 합니다.
-  const link = /^https?:\/\/\S+$/.test(contact.contact) ? contact.contact : /^[\d+][\d -]{7,}$/.test(contact.contact) ? `tel:${contact.contact.replace(/[ -]/g, "")}` : "";
-  $("#ask .how").replaceChildren(link ? el("a", { href: link, target: "_blank", rel: "noopener" }, contact.contact) : contact.contact);
-  askForm.elements.name.value = contact.name;
-  askForm.elements.contact.value = contact.contact;
-  showError(askForm, "");
-  show($("#ask"), admin ? askForm.elements.name : undefined);
-};
-$("#ask-cancel").onclick = () => $("#ask").close();
-askForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if ($("#ask-save").hidden) return;
-  $("#ask-save").disabled = true;
-  try {
-    await api("contact", "PUT", Object.fromEntries(new FormData(askForm)));
-    $("#ask").close();
-    toast("문의할 관리자를 저장했어요.");
-  } catch (e) { showError(askForm, e.message); }
-  finally { $("#ask-save").disabled = false; }
-});
-
-$("#login form").addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const f = event.target;
-  try {
-    saved.token = (await api("login", "POST", { password: f.elements.password.value })).token;
-    f.reset();
-    $("#login").close();
-    render();
-    if (!$("#answer").hidden) findBest();
-    showUsage();
-    toast("관리자 모드를 켰어요.");
-  } catch (e) { showError(f, e.message); }
-});
+function adminChanged() {
+  render();
+  if (!$("#answer").hidden) findBest();
+  if (saved.token) showUsage();
+}
+$("#ask-close").onclick = () => $("#ask").close();
 // 다른 사람이 바꾼 내용을 볼 수 있게, 화면으로 돌아오면 새로 불러옵니다.
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && !$("#editor").open) load().catch((e) => toast(e.message));

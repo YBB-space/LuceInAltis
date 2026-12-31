@@ -1,24 +1,15 @@
 import { aiUsage, take } from "./budget.js";
+import { HttpError, json, limit, readBody } from "./http.js";
+import { adminIrons, publicIrons } from "./irons.js";
 import { indexItems, search } from "./search.js";
 
 const SESSION_SECONDS = 60 * 60 * 12;
 const MIN_PASSWORD = 8;
 const MAX_LOGS_A_DAY = 500;
-const FIELDS = { location: 40, slot: 40, type: 40, name: 120, size: 60, value: 60, tags: 200, note: 300 };
-const COLUMNS = "id, location, slot, type, name, size, value, qty, tags, note, version, updated_at";
+const FIELDS = { location: 40, slot: 40, type: 40, name: 120, size: 60, value: 60, tags: 200, note: 300, keeper: 60 };
+const COLUMNS = "id, location, slot, type, name, size, value, qty, tags, note, keeper, version, updated_at";
 
 const encoder = new TextEncoder();
-
-class HttpError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-
-function json(data, status = 200) {
-  return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
-}
 
 async function sign(password, text) {
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -38,15 +29,6 @@ async function isLoggedIn(request, password) {
   return sameText(match[2], await sign(password, `session:${match[1]}`));
 }
 
-async function readBody(request) {
-  if (!(request.headers.get("Content-Type") || "").startsWith("application/json")) {
-    throw new HttpError(415, "잘못된 요청이에요.");
-  }
-  const body = await request.json().catch(() => null);
-  if (!body || typeof body !== "object" || Array.isArray(body)) throw new HttpError(400, "잘못된 요청이에요.");
-  return body;
-}
-
 function parseItem(body) {
   const item = {};
   for (const [field, max] of Object.entries(FIELDS)) {
@@ -64,7 +46,7 @@ function parseItem(body) {
   return item;
 }
 
-const itemValues = (i) => [i.location, i.slot, i.type, i.name, i.size, i.value, i.qty, i.tags, i.note];
+const itemValues = (i) => [i.location, i.slot, i.type, i.name, i.size, i.value, i.qty, i.tags, i.note, i.keeper];
 
 async function handleItems(request, env, ctx, path) {
   const db = env.DB;
@@ -78,7 +60,7 @@ async function handleItems(request, env, ctx, path) {
     if (method === "POST") {
       const item = parseItem(await readBody(request));
       const row = await db
-        .prepare(`INSERT INTO items (location, slot, type, name, size, value, qty, tags, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING ${COLUMNS}`)
+        .prepare(`INSERT INTO items (location, slot, type, name, size, value, qty, tags, note, keeper) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING ${COLUMNS}`)
         .bind(...itemValues(item))
         .first();
       reindex();
@@ -95,7 +77,7 @@ async function handleItems(request, env, ctx, path) {
   if (method === "PUT" && !match[2]) {
     const body = await readBody(request);
     row = await db
-      .prepare(`UPDATE items SET location = ?, slot = ?, type = ?, name = ?, size = ?, value = ?, qty = ?, tags = ?, note = ?, vector = NULL, ${touch}
+      .prepare(`UPDATE items SET location = ?, slot = ?, type = ?, name = ?, size = ?, value = ?, qty = ?, tags = ?, note = ?, keeper = ?, vector = NULL, ${touch}
                 WHERE id = ? AND version = ? AND deleted_at IS NULL RETURNING ${COLUMNS}`)
       .bind(...itemValues(parseItem(body)), id, Number(body.version) || 0)
       .first();
@@ -132,36 +114,11 @@ async function addUseLog(request, env) {
   if (!(await take(env.DB, "logs", 1, MAX_LOGS_A_DAY))) throw new HttpError(429, "오늘은 이용 등록이 너무 많아요. 관리자에게 알려 주세요.");
   const row = await env.DB
     .prepare(`INSERT INTO use_logs (item_id, item_name, location, person, qty, note)
-              SELECT id, CASE WHEN name = '' THEN value ELSE name END, location, ?, ?, ? FROM items WHERE id = ? AND deleted_at IS NULL RETURNING id`)
+              SELECT id, CASE WHEN name = '' THEN value ELSE name END, location, ?, ?, ? FROM items WHERE id = ? AND keeper = '' AND deleted_at IS NULL RETURNING id`)
     .bind(person, qty, note, Number(body.item_id) || 0)
     .first();
-  if (!row) throw new HttpError(404, "이미 삭제된 물품이에요.");
+  if (!row) throw new HttpError(409, "관리자에게 먼저 문의해야 하거나 삭제된 물품이에요. 새로고침해 주세요.");
   return json({ ok: true }, 201);
-}
-
-// 문의할 관리자. 누구나 볼 수 있고 관리자만 바꿉니다.
-async function readContact(env) {
-  const { results } = await env.DB.prepare("SELECT name, value FROM settings WHERE name IN ('admin_name', 'admin_contact')").all();
-  const saved = Object.fromEntries(results.map((row) => [row.name, row.value]));
-  return json({ name: saved.admin_name || "", contact: saved.admin_contact || "" });
-}
-
-async function saveContact(request, env) {
-  const body = await readBody(request);
-  const name = String(body.name ?? "").trim();
-  const contact = String(body.contact ?? "").trim();
-  if (!name) throw new HttpError(400, "관리자 이름을 적어 주세요.");
-  if (name.length > 100 || contact.length > 200) throw new HttpError(400, "이름은 100자, 연락 방법은 200자까지 쓸 수 있어요.");
-  await env.DB
-    .prepare("INSERT INTO settings (name, value) VALUES ('admin_name', ?), ('admin_contact', ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value")
-    .bind(name, contact)
-    .run();
-  return json({ name, contact });
-}
-
-async function limit(limiter, request) {
-  const { success } = await limiter.limit({ key: request.headers.get("CF-Connecting-IP") || "local" });
-  if (!success) throw new HttpError(429, "요청이 너무 많아요. 1분 뒤에 다시 해 주세요.");
 }
 
 async function handleApi(request, env, ctx, url) {
@@ -179,7 +136,8 @@ async function handleApi(request, env, ctx, url) {
     return addUseLog(request, env);
   }
 
-  if (url.pathname === "/api/contact" && request.method === "GET") return readContact(env);
+  const iron = await publicIrons(request, env, url.pathname);
+  if (iron) return iron;
 
   // 여기부터는 관리자만 할 수 있습니다. 비밀번호를 정하기 전에는 아무도 고칠 수 없습니다.
   const password = env.TEAM_PASSWORD || "";
@@ -194,13 +152,12 @@ async function handleApi(request, env, ctx, url) {
     return json({ token: `${expires}.${await sign(password, `session:${expires}`)}` });
   }
   if (!(await isLoggedIn(request, password))) throw new HttpError(401, "관리자 모드가 꺼졌어요. 비밀번호를 다시 입력해 주세요.");
-  if (url.pathname === "/api/contact" && request.method === "PUT") return saveContact(request, env);
   if (url.pathname === "/api/usage" && request.method === "GET") return json(await aiUsage(env.DB));
   if (url.pathname === "/api/logs" && request.method === "GET") {
     const { results } = await env.DB.prepare("SELECT id, item_name, location, person, qty, note, created_at FROM use_logs ORDER BY id DESC LIMIT 1000").all();
     return json(results);
   }
-  return handleItems(request, env, ctx, url.pathname);
+  return (await adminIrons(request, env, url.pathname)) || handleItems(request, env, ctx, url.pathname);
 }
 
 export default {

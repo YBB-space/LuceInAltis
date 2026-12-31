@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-visual">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://altis-parts.flash7-mission-relay.workers.dev http://localhost:8787; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>ALTIS 인두기 사용</title>
+<link rel="icon" href="../../assets/images/altis_logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;600&family=Sora:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=1">
+<script>if (/Notion\//.test(navigator.userAgent) || window.self !== window.top || location.search.includes("notion")) document.documentElement.classList.add("notion");</script>
+</head>
+<body>
+<div id="app">
+  <header class="wrap">
+    <h1>인두기를 쓰시나요?</h1>
+    <div class="bar-buttons">
+      <a class="button" href="../" data-page>물품 찾기</a>
+      <button id="admin">관리자</button>
+      <button id="logs" hidden>사용 기록</button>
+      <button id="leave" hidden>관리자 나가기</button>
+      <button id="add" class="primary" hidden>인두기 추가</button>
+    </div>
+  </header>
+  <main class="wrap layout irons"><div id="list"></div></main>
+</div>
+
+<dialog id="login" aria-labelledby="login-title">
+  <form>
+    <h2 id="login-title">관리자 모드</h2>
+    <label>관리자 비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="login-cancel">닫기</button>
+      <button class="primary">켜기</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="use" aria-labelledby="use-title">
+  <form novalidate>
+    <p class="item">인두기 사용 등록</p>
+    <h2 id="use-title" class="where"></h2>
+    <div class="step">
+      <div class="fields">
+        <label class="wide">이름<input name="person" maxlength="40" autocomplete="name"></label>
+        <label class="wide">용도 (선택)<input name="note" maxlength="200" autocomplete="off" placeholder="예: 비행 컴퓨터 납땜"></label>
+      </div>
+      <p class="about">쓰는 동안에는 이름과 용도가 이 페이지에 보여요. 지난 기록은 관리자만 볼 수 있어요.</p>
+    </div>
+    <div class="promise" tabindex="-1" hidden>
+      <p class="motto">알티스의 자산이자<br>당신의 자산입니다.</p>
+      <div class="rule">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M7 6.5a7.5 7.5 0 1 0 10 0"/></svg>
+        <p><b>다 쓰면 전원을 꼭 꺼 주세요</b>잠깐 자리를 비울 때도 꺼 주세요.</p>
+      </div>
+      <div class="rule">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v7h18v-7M3 13h5l1.5 2.5h5L16 13h5"/><path d="M12 3v7M9 7.5l3 3 3-3"/></svg>
+        <p><b>뜨거우니 꼭 거치대에 꽂아 주세요</b></p>
+      </div>
+      <div class="rule">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-8l-5 4v-4H4z"/><path d="M12 8v3.5M12 13.4v.1"/></svg>
+        <p><b>고장 나도 괜찮아요</b>바로 고칠 수 있게 꼭 보고해 주시기 바랍니다.</p>
+      </div>
+    </div>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="use-cancel">닫기</button>
+      <button class="primary" id="use-save">다음</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="end" aria-labelledby="end-title">
+  <form novalidate>
+    <p class="item"></p>
+    <h2 id="end-title">다 쓰셨나요?</h2>
+    <label class="check"><input type="checkbox">전원을 껐어요</label>
+    <label class="check"><input type="checkbox">거치대에 꽂았어요</label>
+    <label class="check"><input type="checkbox">자리를 정리했어요</label>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="end-cancel">닫기</button>
+      <button class="primary" id="end-save">사용 끝내기</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="done" aria-labelledby="done-title">
+  <svg class="shelf" viewBox="0 0 320 180" aria-hidden="true">
+    <path class="board" d="M0 157h320v7H0z"/>
+    <rect class="station" x="48" y="83" width="104" height="74" rx="10"/>
+    <rect class="plate" x="58" y="93" width="84" height="32" rx="6"/>
+    <text x="100" y="115"></text>
+    <circle class="plate" cx="128" cy="141" r="7"/>
+    <path class="metal" d="M190 155h66M214 155v-22"/>
+    <g class="iron"><g transform="translate(228 114) rotate(-40)">
+      <path class="steel" d="M-46 0l16-3H2v6h-32z"/>
+      <rect class="steel" x="0" y="-7" width="9" height="14" rx="2"/>
+      <rect class="grip" x="9" y="-10" width="62" height="20" rx="9"/>
+    </g></g>
+    <g class="metal" transform="translate(228 114) rotate(-40)"><ellipse cx="-6" rx="3" ry="11"/><ellipse cx="-15" rx="3" ry="10"/><ellipse cx="-24" rx="3" ry="9"/><ellipse cx="-33" rx="3" ry="8"/></g>
+  </svg>
+  <p class="where"></p>
+  <h2 id="done-title"></h2>
+  <p></p>
+  <button id="done-close" class="primary">확인</button>
+</dialog>
+
+<dialog id="log" aria-labelledby="log-title">
+  <h2 id="log-title">사용 기록</h2>
+  <div id="log-list"></div>
+  <div class="actions">
+    <button id="log-export" class="quiet">엑셀용 파일(CSV) 받기</button>
+    <button id="log-close">닫기</button>
+  </div>
+</dialog>
+
+<dialog id="editor" class="small" aria-labelledby="editor-title">
+  <form novalidate>
+    <h2 id="editor-title"></h2>
+    <div class="fields">
+      <label class="wide">이름<input name="name" maxlength="60" autocomplete="off" placeholder="예: 인두기 2"></label>
+      <label class="wide">설명 (선택)<input name="note" maxlength="200" autocomplete="off" placeholder="예: 창가 책상"></label>
+    </div>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="remove" class="quiet danger">삭제</button>
+      <button type="button" id="cancel">닫기</button>
+      <button class="primary">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
+
+<script src="../config.js"></script>
+<script src="../common.js?v=1"></script>
+<script>
+let irons = [], current = null, logs = [];
+const LATE = 3 * 60 * 60 * 1000;
+const useForm = $("#use form"), endForm = $("#end form"), form = $("#editor form");
+
+async function load() {
+  irons = await api("irons");
+  render();
+}
+function adminChanged() { render(); }
+
+function render() {
+  renderAdmin();
+  $("#list").replaceChildren(irons.length ? el("ul", {}, ...irons.map(row)) : el("div", { className: "empty" }, "아직 등록된 인두기가 없어요."));
+}
+function row(i) {
+  const admin = !!saved.token, icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("class", "icon");
+  icon.setAttribute("aria-hidden", "true");
+  icon.innerHTML = '<path d="M3 21l5-5M7 13l4 4M8.5 11.5l4 4 7.5-7.5a2.8 2.8 0 0 0-4-4z"/>';
+  const started = i.started_at && new Date(i.started_at.replace(" ", "T") + "Z");
+  const sub = i.person
+    ? [el("b", { textContent: `${i.person} 사용 중` }), [`${started.toLocaleString("ko-KR", { timeZone: "Asia/Seoul", ...(Date.now() - started > 12 * 3600e3 && { month: "long", day: "numeric" }), hour: "numeric", minute: "2-digit" })}부터`, i.purpose].filter(Boolean).join(" · ")]
+    : ["지금 비어 있어요"];
+  const open = el(admin ? "button" : "div", { className: "open", onclick: admin ? () => edit(i) : null },
+    el("span", { className: "name" }, i.name, i.note ? el("small", { textContent: i.note }) : ""),
+    el("span", { className: "sub" }, ...sub),
+    i.person && Date.now() - started > LATE ? el("span", { className: "sub late", textContent: "3시간이 넘었어요. 전원이 꺼졌는지 확인해 주세요." }) : "");
+  const button = el("button", { className: i.person ? "primary" : "", textContent: i.person ? "사용 끝내기" : "사용 시작", onclick: () => (i.person ? finish(i) : use(i)) });
+  button.setAttribute("aria-label", `${i.name} ${button.textContent}`);
+  return el("li", { className: i.person ? "view busy" : "view" }, icon, open, el("div", { className: "use" }, button));
+}
+
+// 이름을 적고, 다음 화면에서 약속을 읽은 뒤 시작합니다.
+function useStep(promising) {
+  $("#use .step").hidden = promising;
+  $("#use .promise").hidden = !promising;
+  $("#use-cancel").textContent = promising ? "이전" : "닫기";
+  $("#use-save").textContent = promising ? "약속하고 시작하기" : "다음";
+  showError(useForm, "");
+  if (promising) $("#use .promise").focus();
+}
+function use(iron) {
+  current = iron;
+  useForm.reset();
+  useStep(false);
+  $("#use .where").textContent = iron.name;
+  useForm.elements.person.value = personStore.get();
+  show($("#use"), useForm.elements[useForm.elements.person.value ? "note" : "person"]);
+}
+useForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(useForm));
+  if ($("#use .promise").hidden) return data.person.trim() ? useStep(true) : showError(useForm, "이름을 적어 주세요.");
+  $("#use-save").disabled = true;
+  try {
+    await api(`irons/${current.id}/start`, "POST", data);
+    personStore.set(data.person.trim());
+    $("#use").close();
+    done("ON", "사용을 시작했어요", "다 쓰면 이 페이지에서 사용 끝내기를 눌러 주세요.");
+    await load();
+  } catch (e) { $("#use").open ? showError(useForm, e.message) : toast(e.message); }
+  finally { $("#use-save").disabled = false; }
+});
+$("#use-cancel").onclick = () => $("#use .promise").hidden ? $("#use").close() : useStep(false);
+
+function finish(iron) {
+  current = iron;
+  endForm.reset();
+  showError(endForm, "");
+  $("#end .item").textContent = `${iron.name} · ${iron.person}`;
+  show($("#end"));
+}
+endForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if ($("#end input:not(:checked)")) return showError(endForm, "세 가지를 모두 확인해 주세요.");
+  $("#end-save").disabled = true;
+  try {
+    await api(`irons/${current.id}/end`, "POST");
+    $("#end").close();
+    done("OFF", "잘 마무리했어요", "안전하게 써 주셔서 고마워요.");
+    await load();
+  } catch (e) { $("#end").open ? showError(endForm, e.message) : toast(e.message); }
+  finally { $("#end-save").disabled = false; }
+});
+$("#end-cancel").onclick = () => $("#end").close();
+
+function done(power, heading, text) {
+  $("#done text").textContent = power;
+  $("#done .where").textContent = current.name;
+  $("#done h2").textContent = heading;
+  $("#done h2 + p").textContent = text;
+  show($("#done"));
+}
+$("#done-close").onclick = () => $("#done").close();
+
+$("#logs").onclick = async () => {
+  try { logs = await api("iron-logs"); } catch (e) { if (e.status !== 401) toast(e.message); return; }
+  $("#log-list").replaceChildren(logs.length
+    ? el("ul", {}, ...logs.map((l) => el("li", {},
+      el("span", {}, el("b", { textContent: l.person }), ` · ${l.iron_name}`),
+      el("time", { textContent: localTime(l.started_at) }),
+      el("span", { className: "sub note", textContent: [l.ended_at ? `${localTime(l.ended_at)}에 끝냄` : "사용 중", l.note].filter(Boolean).join(" · ") }))))
+    : el("div", { className: "empty" }, "아직 사용 기록이 없어요."));
+  $("#log-export").hidden = !logs.length;
+  show($("#log"));
+};
+$("#log-export").onclick = () => download("인두기 사용 기록", [["시작", "끝", "이름", "인두기", "용도"], ...logs.map((l) => [localTime(l.started_at), l.ended_at && localTime(l.ended_at), l.person, l.iron_name, l.note])]);
+
+function edit(iron) {
+  current = iron;
+  form.reset();
+  showError(form, "");
+  $("#editor-title").textContent = iron ? "인두기 수정" : "인두기 추가";
+  $("#remove").hidden = !iron;
+  form.elements.name.value = iron?.name || "";
+  form.elements.note.value = iron?.note || "";
+  show($("#editor"), form.elements.name);
+}
+$("#add").onclick = () => edit(null);
+$("#cancel").onclick = () => $("#editor").close();
+async function change(method, message) {
+  try {
+    await api(current ? `irons/${current.id}` : "irons", method, method === "DELETE" ? undefined : Object.fromEntries(new FormData(form)));
+    $("#editor").close();
+    toast(message);
+    await load();
+  } catch (e) { $("#editor").open ? showError(form, e.message) : toast(e.message); }
+}
+form.addEventListener("submit", (event) => { event.preventDefault(); change(current ? "PUT" : "POST", "인두기를 저장했어요."); });
+$("#remove").onclick = () => change("DELETE", "인두기를 삭제했어요. 사용 기록은 남아 있어요.");
+
+// 화면으로 돌아오거나 1분이 지나면 누가 쓰는지 새로 불러옵니다.
+const refresh = () => { if (!document.hidden && !$("dialog[open]")) load().catch((e) => console.warn(e)); };
+document.addEventListener("visibilitychange", refresh);
+setInterval(refresh, 60000);
+load().catch((e) => {
+  const retry = el("button", { textContent: "다시 불러오기", onclick: () => location.reload() });
+  $("#list").replaceChildren(el("div", { className: "empty" }, e.message, retry));
+});
+</script>
+</body>
+</html>
