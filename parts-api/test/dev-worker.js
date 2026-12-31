@@ -2,6 +2,7 @@
 import worker from "../src/index.js";
 const AI = {
   async run(model, input) {
+    if (typeof model !== "string") throw new Error("model");
     if (input.messages) {
       const text = input.messages[1].content;
       if (!text.startsWith("물품 목록")) return { response: "테스트 키워드" };

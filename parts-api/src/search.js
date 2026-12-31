@@ -1,6 +1,9 @@
 // 뜻이 비슷한 물품을 찾습니다. 물품마다 뜻을 나타내는 숫자(벡터)를 저장해 두고 검색어와 비교합니다.
-const EMBED_MODEL = "@cf/baai/bge-m3";
-const LLM = "@cf/google/gemma-4-26b-a4b-it";
+import { runAI } from "./budget.js";
+
+// in, out은 토큰 100만 개에 드는 뉴런(Cloudflare AI 사용량 단위)입니다.
+const EMBED_MODEL = { id: "@cf/baai/bge-m3", in: 1075, out: 0 };
+const LLM = { id: "@cf/google/gemma-4-26b-a4b-it", in: 9091, out: 27273 };
 const BATCH = 50;
 const CANDIDATES = 15;
 // 언어 모델이 답하지 못할 때만 쓰는 기준입니다. 실제 물품으로 재 보니 없는 물품은 대부분 이보다 낮았습니다.
@@ -29,13 +32,13 @@ export function cosine(a, b) {
   return dot / (Math.sqrt(aa * bb) || 1);
 }
 
-async function embed(ai, texts) {
-  const { data } = await ai.run(EMBED_MODEL, { text: texts });
+async function embed(env, texts) {
+  const { data } = await runAI(env, EMBED_MODEL, { text: texts });
   return data.map(pack);
 }
 
-async function suggestTags(ai, item) {
-  const out = await ai.run(LLM, {
+async function suggestTags(env, item) {
+  const out = await runAI(env, LLM, {
     messages: [
       { role: "system", content: "전자 부품 창고의 검색용 키워드를 만든다. 부품이 무엇이고 어디에 쓰는지 한국어 키워드 3~6개를 쉼표로만 이어서 한 줄로 답한다. 무엇인지 확실하지 않으면 빈 줄로 답한다." },
       { role: "user", content: [item.type, item.name, item.size, item.value, item.note].filter(Boolean).join(" / ") },
@@ -73,8 +76,8 @@ const PICK_COMPARE = "너는 전자 부품 창고의 검색 도우미다. 찾는
 const compareText = (i) => `[${i.type}] ${[i.name, i.value, i.size, i.tags, i.note].filter(Boolean).join(", ")} | 위치 ${i.location} | ${i.qty === null ? "수량 모름" : i.qty + "개"}`;
 
 // 물품 목록에서 찾는 물건이 정말 맞는 것만 언어 모델이 고릅니다.
-async function choose(ai, query, items, system, toText, max) {
-  const out = await ai.run(LLM, {
+async function choose(env, query, items, system, toText, max) {
+  const out = await runAI(env, LLM, {
     messages: [
       { role: "system", content: system },
       { role: "user", content: `물품 목록:\n${items.map((i, n) => `${n + 1}. ${toText(i)}`).join("\n")}\n\n찾는 말: ${query}` },
@@ -97,9 +100,9 @@ export async function indexItems(env) {
   if (!results.length) return 0;
   // 키워드는 한 번에 최대 5개만 만들어 무료 AI 사용량을 아낍니다.
   await Promise.all(results.filter((i) => !i.tags).slice(0, 5).map(async (i) => {
-    i.tags = await suggestTags(env.AI, i).catch((e) => (console.error("키워드 생성 실패", e), ""));
+    i.tags = await suggestTags(env, i).catch((e) => (console.error("키워드 생성 실패", e), ""));
   }));
-  const vectors = await embed(env.AI, results.map(itemText));
+  const vectors = await embed(env, results.map(itemText));
   await env.DB.batch(results.map((i, n) =>
     env.DB.prepare("UPDATE items SET vector = ?, tags = ? WHERE id = ? AND version = ?").bind(vectors[n], i.tags, i.id, i.version)));
   return results.length;
@@ -120,7 +123,7 @@ export async function search(env, text, columns) {
   const compare = compareList(text, (await env.DB.prepare(all).all()).results);
   if (compare) {
     try {
-      return { ai: true, results: await choose(env.AI, text, compare, PICK_COMPARE, compareText, 10) };
+      return { ai: true, results: await choose(env, text, compare, PICK_COMPARE, compareText, 10) };
     } catch (e) {
       console.error("AI 비교 실패", e);
     }
@@ -130,7 +133,7 @@ export async function search(env, text, columns) {
   let wanted = null;
   try {
     for (let n = 0; n < 5 && (await indexItems(env)) === BATCH; n++);
-    wanted = unpack((await embed(env.AI, [query]))[0]);
+    wanted = unpack((await embed(env, [query]))[0]);
   } catch (e) {
     // 하루 무료 AI 사용량을 다 쓴 날에는 글자가 같은지로만 찾습니다.
     console.error("AI 검색 실패", e);
@@ -145,10 +148,10 @@ export async function search(env, text, columns) {
     return { item, score: meaning + matched * 0.4 + exact, matched, exact };
   }).sort((a, b) => b.score - a.score);
 
-  let best = ranked.filter((r) => (wanted ? r.score >= MIN_SCORE : r.matched > 0)).slice(0, 4).map((r) => r.item);
+  let best = ranked.filter((r) => (wanted ? r.score >= MIN_SCORE : r.matched >= 0.5)).slice(0, 4).map((r) => r.item);
   // 이름을 정확히 쳤다면 언어 모델에 물어볼 필요가 없습니다.
   if (wanted && ranked.length && !ranked[0].exact) {
-    best = await choose(env.AI, query, ranked.slice(0, CANDIDATES).map((r) => r.item), PICK, itemText, 4).catch((e) => (console.error("AI 고르기 실패", e), best));
+    best = await choose(env, query, ranked.slice(0, CANDIDATES).map((r) => r.item), PICK, itemText, 4).catch((e) => (console.error("AI 고르기 실패", e), best));
   }
   return { ai: !!wanted, results: best };
 }

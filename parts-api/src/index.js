@@ -1,7 +1,9 @@
+import { aiUsage, take } from "./budget.js";
 import { indexItems, search } from "./search.js";
 
 const SESSION_SECONDS = 60 * 60 * 12;
 const MIN_PASSWORD = 8;
+const MAX_LOGS_A_DAY = 500;
 const FIELDS = { location: 40, slot: 40, type: 40, name: 120, size: 60, value: 60, tags: 200, note: 300 };
 const COLUMNS = "id, location, slot, type, name, size, value, qty, tags, note, version, updated_at";
 
@@ -127,6 +129,7 @@ async function addUseLog(request, env) {
   if (!person) throw new HttpError(400, "이름을 입력해 주세요.");
   if (person.length > 40 || note.length > 200) throw new HttpError(400, "이름은 40자, 용도는 200자까지 쓸 수 있어요.");
   if (!Number.isInteger(qty) || qty < 1 || qty > 1e6) throw new HttpError(400, "수량은 1 이상의 정수로 입력해 주세요.");
+  if (!(await take(env.DB, "logs", 1, MAX_LOGS_A_DAY))) throw new HttpError(429, "오늘은 이용 등록이 너무 많아요. 관리자에게 알려 주세요.");
   const row = await env.DB
     .prepare(`INSERT INTO use_logs (item_id, item_name, location, person, qty, note)
               SELECT id, CASE WHEN name = '' THEN value ELSE name END, location, ?, ?, ? FROM items WHERE id = ? AND deleted_at IS NULL RETURNING id`)
@@ -169,6 +172,7 @@ async function handleApi(request, env, ctx, url) {
     return json({ token: `${expires}.${await sign(password, `session:${expires}`)}` });
   }
   if (!(await isLoggedIn(request, password))) throw new HttpError(401, "관리자 모드가 꺼졌어요. 비밀번호를 다시 입력해 주세요.");
+  if (url.pathname === "/api/usage" && request.method === "GET") return json(await aiUsage(env.DB));
   if (url.pathname === "/api/logs" && request.method === "GET") {
     const { results } = await env.DB.prepare("SELECT id, item_name, location, person, qty, note, created_at FROM use_logs ORDER BY id DESC LIMIT 1000").all();
     return json(results);
