@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;600&family=Sora:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../style.css?v=3">
+<link rel="stylesheet" href="../style.css?v=4">
 <script>if (/Notion\//.test(navigator.userAgent) || window.self !== window.top || location.search.includes("notion")) document.documentElement.classList.add("notion");</script>
 </head>
 <body>
@@ -79,7 +79,8 @@
   <form novalidate>
     <p class="item"></p>
     <h2 id="end-title">다 쓰셨나요?</h2>
-    <label class="check"><input type="checkbox">전원을 껐어요</label>
+    <label class="check" id="end-power"><input type="checkbox">전원을 껐어요</label>
+    <p class="about" id="end-auto">사용을 끝내면 전원은 몇 초 안에 저절로 꺼져요.</p>
     <label class="check"><input type="checkbox">거치대에 꽂았어요</label>
     <label class="check"><input type="checkbox">자리를 정리했어요</label>
     <p class="error" role="alert" hidden></p>
@@ -127,6 +128,11 @@
       <label class="wide">이름<input name="name" maxlength="60" autocomplete="off" placeholder="예: 인두기 2"></label>
       <label class="wide">설명 (선택)<input name="note" maxlength="200" autocomplete="off" placeholder="예: 창가 책상"></label>
     </div>
+    <div id="device" hidden>
+      <p class="about"></p>
+      <p class="hint" id="key" hidden><code></code><button type="button">복사</button></p>
+      <div class="actions"><button type="button" id="unlink" class="quiet danger">연결 끊기</button><button type="button" id="link"></button></div>
+    </div>
     <p class="error" role="alert" hidden></p>
     <div class="actions">
       <button type="button" id="remove" class="quiet danger">삭제</button>
@@ -155,6 +161,7 @@ function render() {
   renderAdmin();
   $("#list").replaceChildren(irons.length ? el("ul", {}, ...irons.map(row)) : el("div", { className: "empty" }, "아직 등록된 인두기가 없어요."));
 }
+const waiting = (i) => i.person && i.device && !i.pressed;
 function row(i) {
   const admin = !!saved.token, icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   icon.setAttribute("viewBox", "0 0 24 24");
@@ -163,13 +170,16 @@ function row(i) {
   icon.innerHTML = '<path d="M3 21l5-5M7 13l4 4M8.5 11.5l4 4 7.5-7.5a2.8 2.8 0 0 0-4-4z"/>';
   const started = i.started_at && new Date(i.started_at.replace(" ", "T") + "Z");
   const sub = i.person
-    ? [el("b", { textContent: `${i.person} 사용 중` }), [`${started.toLocaleString("ko-KR", { timeZone: "Asia/Seoul", ...(Date.now() - started > 12 * 3600e3 && { month: "long", day: "numeric" }), hour: "numeric", minute: "2-digit" })}부터`, i.purpose].filter(Boolean).join(" · ")]
-    : ["지금 비어 있어요"];
+    ? [el("b", { textContent: waiting(i) ? `${i.person} 전원 대기 중` : `${i.person} 사용 중` }), [`${started.toLocaleString("ko-KR", { timeZone: "Asia/Seoul", ...(Date.now() - started > 12 * 3600e3 && { month: "long", day: "numeric" }), hour: "numeric", minute: "2-digit" })}부터`, i.purpose].filter(Boolean).join(" · ")]
+    : [i.device && !i.online ? "전원 장치가 연결되지 않아 지금은 쓸 수 없어요" : "지금 비어 있어요"];
   const open = el(admin ? "button" : "div", { className: "open", onclick: admin ? () => edit(i) : null },
     el("span", { className: "name" }, i.name, i.note ? el("small", { textContent: i.note }) : ""),
     el("span", { className: "sub" }, ...sub),
-    i.person && Date.now() - started > LATE ? el("span", { className: "sub late", textContent: "3시간이 넘었어요. 전원이 꺼졌는지 확인해 주세요." }) : "");
-  const button = el("button", { className: i.person ? "primary" : "", textContent: i.person ? "사용 끝내기" : "사용 시작", onclick: () => (i.person ? finish(i) : use(i)) });
+    waiting(i) ? el("span", { className: "sub late", textContent: "인두기 옆 버튼을 눌러야 켜져요. 2분이 지나면 취소돼요." }) : "",
+    i.person && i.pressed && !i.power ? el("span", { className: "sub late", textContent: "지금 전원이 꺼져 있어요. 버튼을 다시 누르면 켜져요." }) : "",
+    i.power ? el("span", { className: "sub power", textContent: "전원 켜짐" }) : "",
+    i.person && !i.device && Date.now() - started > LATE ? el("span", { className: "sub late", textContent: "3시간이 넘었어요. 전원이 꺼졌는지 확인해 주세요." }) : "");
+  const button = el("button", { className: i.person ? "primary" : "", textContent: i.person ? "사용 끝내기" : "사용 시작", disabled: !i.person && !!i.device && !i.online, onclick: () => (i.person ? finish(i) : use(i)) });
   button.setAttribute("aria-label", `${i.name} ${button.textContent}`);
   return el("li", { className: i.person ? "view busy" : "view" }, icon, open, el("div", { className: "use" }, button));
 }
@@ -200,7 +210,8 @@ useForm.addEventListener("submit", async (event) => {
     await api(`irons/${current.id}/start`, "POST", data);
     personStore.set(data.person.trim());
     $("#use").close();
-    done("ON", "사용을 시작했어요", "다 쓰면 이 페이지에서 사용 끝내기를 눌러 주세요.");
+    if (current.device) done("대기", "인두기 옆 버튼을 눌러 주세요", "2분 안에 누르면 전원이 켜져요.");
+    else done("ON", "사용을 시작했어요", "다 쓰면 이 페이지에서 사용 끝내기를 눌러 주세요.");
     await load();
   } catch (e) { $("#use").open ? showError(useForm, e.message) : toast(e.message); }
   finally { $("#use-save").disabled = false; }
@@ -210,13 +221,15 @@ $("#use-cancel").onclick = () => $("#use .promise").hidden ? $("#use").close() :
 function finish(iron) {
   current = iron;
   endForm.reset();
+  $("#end-power").hidden = !!iron.device;
+  $("#end-auto").hidden = !iron.device;
   showError(endForm, "");
   $("#end .item").textContent = `${iron.name} · ${iron.person}`;
   show($("#end"));
 }
 endForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if ($("#end input:not(:checked)")) return showError(endForm, "세 가지를 모두 확인해 주세요.");
+  if ($("#end label:not([hidden]) input:not(:checked)")) return showError(endForm, "모두 확인하고 눌러 주세요.");
   $("#end-save").disabled = true;
   try {
     await api(`irons/${current.id}/end`, "POST");
@@ -237,18 +250,19 @@ function done(power, heading, text) {
 }
 $("#done-close").onclick = () => $("#done").close();
 
+const ENDED = { button: "버튼으로 끔", no_button: "버튼을 누르지 않아 취소됨", timeout: "2시간이 지나 저절로 꺼짐" };
 $("#logs").onclick = async () => {
   try { logs = await api("iron-logs"); } catch (e) { if (e.status !== 401) toast(e.message); return; }
   $("#log-list").replaceChildren(logs.length
     ? el("ul", {}, ...logs.map((l) => el("li", {},
       el("span", {}, el("b", { textContent: l.person }), ` · ${l.iron_name}`),
       el("time", { textContent: localTime(l.started_at) }),
-      el("span", { className: "sub note", textContent: [l.ended_at ? `${localTime(l.ended_at)}에 끝냄` : "사용 중", l.note].filter(Boolean).join(" · ") }))))
+      el("span", { className: "sub note", textContent: [l.ended_at ? `${localTime(l.ended_at)}에 ${ENDED[l.ended_by] || "끝냄"}` : "사용 중", l.note].filter(Boolean).join(" · ") }))))
     : el("div", { className: "empty" }, "아직 사용 기록이 없어요."));
   $("#log-export").hidden = !logs.length;
   show($("#log"));
 };
-$("#log-export").onclick = () => download("인두기 사용 기록", [["시작", "끝", "이름", "인두기", "용도"], ...logs.map((l) => [localTime(l.started_at), l.ended_at && localTime(l.ended_at), l.person, l.iron_name, l.note])]);
+$("#log-export").onclick = () => download("인두기 사용 기록", [["시작", "끝", "끝난 방법", "이름", "인두기", "용도"], ...logs.map((l) => [localTime(l.started_at), l.ended_at && localTime(l.ended_at), l.ended_at && (ENDED[l.ended_by] || "사이트에서 끝냄"), l.person, l.iron_name, l.note])]);
 
 function edit(iron) {
   current = iron;
@@ -258,8 +272,36 @@ function edit(iron) {
   $("#remove").hidden = !iron;
   form.elements.name.value = iron?.name || "";
   form.elements.note.value = iron?.note || "";
+  $("#device").hidden = !iron;
+  $("#key").hidden = true;
+  if (iron) renderDevice(iron.device, iron.online);
   show($("#editor"), form.elements.name);
 }
+// 전원 장치(ESP32) 연결. 키는 만든 직후에만 볼 수 있습니다.
+function renderDevice(linked, online) {
+  $("#device .about").textContent = linked ? online ? "전원 장치가 연결되어 있어요." : "키는 만들었지만 전원 장치가 연결되지 않았어요." : "전원 장치(ESP32)를 연결하면 사용 등록을 하고 버튼을 눌러야 켜져요.";
+  $("#link").textContent = linked ? "키 새로 만들기" : "연결 키 만들기";
+  $("#unlink").hidden = !linked;
+}
+$("#link").onclick = async () => {
+  try {
+    const { key } = await api(`irons/${current.id}/device`, "POST");
+    $("#key code").textContent = key;
+    $("#key").hidden = false;
+    renderDevice(true, false);
+    $("#device .about").textContent = "이 키를 ESP32 코드에 넣어 주세요. 창을 닫으면 다시 볼 수 없고, 전에 만든 키는 쓸 수 없어요.";
+    await load();
+  } catch (e) { showError(form, e.message); }
+};
+$("#unlink").onclick = async () => {
+  try {
+    await api(`irons/${current.id}/device`, "DELETE");
+    $("#key").hidden = true;
+    renderDevice(false);
+    await load();
+  } catch (e) { showError(form, e.message); }
+};
+$("#key button").onclick = () => navigator.clipboard.writeText($("#key code").textContent).then(() => toast("키를 복사했어요."), () => toast("키를 길게 눌러 직접 복사해 주세요."));
 $("#add").onclick = () => edit(null);
 $("#cancel").onclick = () => $("#editor").close();
 async function change(method, message) {
@@ -277,6 +319,8 @@ $("#remove").onclick = () => change("DELETE", "인두기를 삭제했어요. 사
 const refresh = () => { if (!document.hidden && !$("dialog[open]")) load().catch((e) => console.warn(e)); };
 document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 60000);
+// 버튼을 기다리는 동안에는 켜지는 것을 바로 볼 수 있게 자주 확인합니다.
+setInterval(() => { if (irons.some(waiting) && !document.hidden) load().catch((e) => console.warn(e)); }, 4000);
 load().catch((e) => {
   const retry = el("button", { textContent: "다시 불러오기", onclick: () => location.reload() });
   $("#list").replaceChildren(el("div", { className: "empty" }, e.message, retry));

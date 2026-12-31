@@ -205,6 +205,12 @@ textarea { resize: vertical; }
 .irons .busy .icon { background: var(--answer); stroke: var(--accent); }
 .irons .open { min-height: 88px; }
 .irons .name { font-size: 18px; }
+.irons .power { color: #1b7f4b; font-weight: 600; }
+.notion .irons .power { color: #6fcf97; }
+#device { margin-top: 18px; padding-top: 4px; border-top: 1px solid var(--line); }
+#device .actions { margin-top: 10px; }
+#key { margin-top: 10px; }
+#key code { font: 500 13px/1.4 "IBM Plex Mono", monospace; overflow-wrap: anywhere; user-select: all; }
 .irons .late { color: var(--accent); }
 #end h2 { font-size: 25px; letter-spacing: -.04em; margin-bottom: 12px; }
 #end .check { min-height: 50px; }
