@@ -1,6 +1,6 @@
 import { HttpError, json, readBody } from "./http.js";
 
-export const PRESS_SECONDS = 120; // 신청하고 이 안에 버튼을 눌러야 켜집니다.
+export const START_SECONDS = 120; // 등록하고 이 안에 전원이 안 켜지면 취소합니다.
 export const MAX_ON_SECONDS = 2 * 60 * 60; // 켜진 지 이만큼 지나면 저절로 꺼집니다.
 export const ONLINE_SECONDS = 60;
 
@@ -23,7 +23,7 @@ export async function removeDevice(env, id) {
   return json({ ok: true });
 }
 
-// 전원 장치가 몇 초마다 부릅니다. on: 지금 릴레이가 켜져 있는지, session: 켤 때 받은 번호, off: 사람이 버튼으로 껐는지.
+// 전원 장치가 몇 초마다 부릅니다. on: 지금 릴레이가 켜져 있는지, session: 켤 때 받은 번호.
 // 켜도 되면 그 사용 등록의 번호를, 안 되면 0을 돌려줍니다.
 export async function devicePoll(request, env) {
   const key = /^Bearer ([0-9a-f]{40})$/.exec(request.headers.get("Authorization") || "");
@@ -42,8 +42,7 @@ export async function devicePoll(request, env) {
 
   let reason = "";
   if (iron.session) {
-    if (mine && body.off === true) reason = "button";
-    else if (!iron.powered_at && !(mine && on) && iron.waited > PRESS_SECONDS) reason = "no_button";
+    if (!iron.powered_at && !(mine && on) && iron.waited > START_SECONDS) reason = "no_power";
     else if (iron.powered_at && iron.used > MAX_ON_SECONDS) reason = "timeout";
   }
   const changes = [];

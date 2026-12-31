@@ -1,13 +1,13 @@
 import { take } from "./budget.js";
-import { devicePoll, MAX_ON_SECONDS, newDeviceKey, ONLINE_SECONDS, PRESS_SECONDS, removeDevice } from "./device.js";
+import { devicePoll, MAX_ON_SECONDS, newDeviceKey, ONLINE_SECONDS, removeDevice, START_SECONDS } from "./device.js";
 import { HttpError, json, limit, readBody } from "./http.js";
 
 const MAX_IRON_LOGS_A_DAY = 200;
 const ONLINE = `(irons.seen_at IS NOT NULL AND unixepoch() - unixepoch(irons.seen_at) <= ${ONLINE_SECONDS})`;
 // 전원 장치가 끊긴 채로 시간이 다 되면 장치 대신 여기서 끝냅니다. 장치는 연결이 끊기면 스스로 전원을 끕니다.
-const EXPIRE = `UPDATE iron_logs SET ended_at = CURRENT_TIMESTAMP, ended_by = CASE WHEN powered_at IS NULL THEN 'no_button' ELSE 'timeout' END
+const EXPIRE = `UPDATE iron_logs SET ended_at = CURRENT_TIMESTAMP, ended_by = CASE WHEN powered_at IS NULL THEN 'no_power' ELSE 'timeout' END
   WHERE ended_at IS NULL AND iron_id IN (SELECT id FROM irons WHERE device_hash <> '')
-    AND CASE WHEN powered_at IS NULL THEN unixepoch() - unixepoch(started_at) > ${PRESS_SECONDS + 30} ELSE unixepoch() - unixepoch(powered_at) > ${MAX_ON_SECONDS + 30} END`;
+    AND CASE WHEN powered_at IS NULL THEN unixepoch() - unixepoch(started_at) > ${START_SECONDS + 30} ELSE unixepoch() - unixepoch(powered_at) > ${MAX_ON_SECONDS + 30} END`;
 const IRON_LIST = `SELECT irons.id, irons.name, irons.note, l.person, l.note AS purpose, l.started_at,
     irons.device_hash <> '' AS device, ${ONLINE} AS online, irons.relay_on AND ${ONLINE} AS power, l.powered_at IS NOT NULL AS pressed
   FROM irons LEFT JOIN iron_logs l ON l.iron_id = irons.id AND l.ended_at IS NULL WHERE irons.deleted_at IS NULL ORDER BY irons.id`;

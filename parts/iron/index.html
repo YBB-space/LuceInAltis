@@ -175,8 +175,8 @@ function row(i) {
   const open = el(admin ? "button" : "div", { className: "open", onclick: admin ? () => edit(i) : null },
     el("span", { className: "name" }, i.name, i.note ? el("small", { textContent: i.note }) : ""),
     el("span", { className: "sub" }, ...sub),
-    waiting(i) ? el("span", { className: "sub late", textContent: "인두기 옆 버튼을 눌러야 켜져요. 2분이 지나면 취소돼요." }) : "",
-    i.person && i.pressed && !i.power ? el("span", { className: "sub late", textContent: "지금 전원이 꺼져 있어요. 버튼을 다시 누르면 켜져요." }) : "",
+    waiting(i) ? el("span", { className: "sub late", textContent: "전원을 켜는 중이에요. 2분 안에 안 켜지면 취소돼요." }) : "",
+    i.person && i.pressed && !i.power ? el("span", { className: "sub late", textContent: "지금 전원이 꺼져 있어요. 전원 장치가 다시 연결되면 켜져요." }) : "",
     i.power ? el("span", { className: "sub power", textContent: "전원 켜짐" }) : "",
     i.person && !i.device && Date.now() - started > LATE ? el("span", { className: "sub late", textContent: "3시간이 넘었어요. 전원이 꺼졌는지 확인해 주세요." }) : "");
   const button = el("button", { className: i.person ? "primary" : "", textContent: i.person ? "사용 끝내기" : "사용 시작", disabled: !i.person && !!i.device && !i.online, onclick: () => (i.person ? finish(i) : use(i)) });
@@ -210,7 +210,7 @@ useForm.addEventListener("submit", async (event) => {
     await api(`irons/${current.id}/start`, "POST", data);
     personStore.set(data.person.trim());
     $("#use").close();
-    if (current.device) done("대기", "인두기 옆 버튼을 눌러 주세요", "2분 안에 누르면 전원이 켜져요.");
+    if (current.device) done("ON", "곧 전원이 켜져요", "몇 초만 기다려 주세요. 다 쓰면 이 페이지에서 사용 끝내기를 눌러 주세요.");
     else done("ON", "사용을 시작했어요", "다 쓰면 이 페이지에서 사용 끝내기를 눌러 주세요.");
     await load();
   } catch (e) { $("#use").open ? showError(useForm, e.message) : toast(e.message); }
@@ -250,7 +250,7 @@ function done(power, heading, text) {
 }
 $("#done-close").onclick = () => $("#done").close();
 
-const ENDED = { button: "버튼으로 끔", no_button: "버튼을 누르지 않아 취소됨", timeout: "2시간이 지나 저절로 꺼짐" };
+const ENDED = { no_power: "전원이 켜지지 않아 취소됨", timeout: "2시간이 지나 저절로 꺼짐" };
 $("#logs").onclick = async () => {
   try { logs = await api("iron-logs"); } catch (e) { if (e.status !== 401) toast(e.message); return; }
   $("#log-list").replaceChildren(logs.length
@@ -279,7 +279,7 @@ function edit(iron) {
 }
 // 전원 장치(ESP32) 연결. 키는 만든 직후에만 볼 수 있습니다.
 function renderDevice(linked, online) {
-  $("#device .about").textContent = linked ? online ? "전원 장치가 연결되어 있어요." : "키는 만들었지만 전원 장치가 연결되지 않았어요." : "전원 장치(ESP32)를 연결하면 사용 등록을 하고 버튼을 눌러야 켜져요.";
+  $("#device .about").textContent = linked ? online ? "전원 장치가 연결되어 있어요." : "키는 만들었지만 전원 장치가 연결되지 않았어요." : "전원 장치(ESP32)를 연결하면 사용 등록을 할 때 전원이 켜져요.";
   $("#link").textContent = linked ? "키 새로 만들기" : "연결 키 만들기";
   $("#unlink").hidden = !linked;
 }
@@ -319,7 +319,7 @@ $("#remove").onclick = () => change("DELETE", "인두기를 삭제했어요. 사
 const refresh = () => { if (!document.hidden && !$("dialog[open]")) load().catch((e) => console.warn(e)); };
 document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 60000);
-// 버튼을 기다리는 동안에는 켜지는 것을 바로 볼 수 있게 자주 확인합니다.
+// 전원을 기다리는 동안에는 켜지는 것을 바로 볼 수 있게 자주 확인합니다.
 setInterval(() => { if (irons.some(waiting) && !document.hidden) load().catch((e) => console.warn(e)); }, 4000);
 load().catch((e) => {
   const retry = el("button", { textContent: "다시 불러오기", onclick: () => location.reload() });

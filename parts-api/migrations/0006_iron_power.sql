@@ -2,6 +2,6 @@
 ALTER TABLE irons ADD COLUMN device_hash TEXT NOT NULL DEFAULT '';
 ALTER TABLE irons ADD COLUMN seen_at TEXT;
 ALTER TABLE irons ADD COLUMN relay_on INTEGER NOT NULL DEFAULT 0;
--- powered_at: 사람이 버튼을 눌러 전원이 처음 켜진 시각. ended_by: 사람이 아닌 장치가 끝낸 이유.
+-- powered_at: 전원이 처음 켜진 시각. ended_by: 사람이 아닌 장치가 끝낸 이유.
 ALTER TABLE iron_logs ADD COLUMN powered_at TEXT;
 ALTER TABLE iron_logs ADD COLUMN ended_by TEXT NOT NULL DEFAULT '';
