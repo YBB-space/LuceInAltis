@@ -1,0 +1,11 @@
+{
+  "name": "altis-parts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:api": "wrangler d1 migrations apply DB --local -c test/wrangler.jsonc && wrangler dev -c test/wrangler.jsonc",
+    "dev:site": "python3 -m http.server 8080 -d ..",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "^4.177.0" }
+}

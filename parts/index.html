@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; connect-src https://altis-parts.flash7-mission-relay.workers.dev http://localhost:8787; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>ALTIS 전자팀 물품</title>
+<link rel="icon" href="../assets/images/altis_logo.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;600&family=Sora:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: dark;
+  /* design-system.css의 색과 글꼴을 그대로 씁니다. */
+  --bg: #0b0d0d;
+  --panel: #131617;
+  --raised: #1b1f1f;
+  --ink: #f0efea;
+  --soft: #a3a8a3;
+  --line: rgba(232, 234, 225, .14);
+  --accent: #e98a63;
+  --bad: #ff9a90;
+  --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Sora", "Noto Sans KR", -apple-system, sans-serif; letter-spacing: -.015em; word-break: keep-all; overflow-wrap: anywhere; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--panel); border-radius: 4px; min-height: 44px; padding: 0 16px; white-space: nowrap; }
+button:hover { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+.primary { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: 600; }
+.quiet { background: none; border-color: transparent; color: var(--soft); }
+.danger { color: var(--bad); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input, textarea { width: 100%; min-height: 44px; padding: 9px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
+h1, h2, p { margin: 0; }
+
+#login { min-height: 100dvh; display: grid; place-content: center; padding: 24px; }
+#login form { width: min(320px, 86vw); display: grid; gap: 14px; }
+#login h1 { font-size: 24px; }
+
+header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line); }
+.bar { max-width: 1160px; margin: auto; padding: 12px 20px; display: grid; grid-template-columns: 180px 1fr auto; gap: 20px; align-items: center; }
+.bar h1 { font-size: 19px; }
+.layout { max-width: 1160px; margin: auto; padding: 20px; display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; align-items: start; }
+
+/* 서랍장처럼 보이는 위치 목록 */
+#drawers { position: sticky; top: 89px; display: grid; gap: 4px; }
+#drawers button { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 12px; }
+#drawers button b { font: 600 15px var(--mono); }
+#drawers button span { color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+#drawers button[aria-pressed=true] { background: var(--raised); border-color: var(--accent); }
+#drawers button[aria-pressed=true] span { color: inherit; }
+
+#types { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+#types button { min-height: 36px; padding: 0 12px; font-size: 14px; border-radius: 18px; }
+#types button[aria-pressed=true] { background: var(--raised); border-color: var(--accent); font-weight: 600; }
+
+#answer { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; margin-bottom: 16px; display: grid; gap: 10px; }
+#answer .best { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 20px; align-items: center; }
+#answer .best:focus-visible, #answer .other:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 6px; }
+#answer .where { color: var(--accent); font: 600 32px/1.15 var(--mono); }
+#answer .what { display: grid; }
+#answer .what b { font-size: 18px; }
+#answer .others { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 14px; }
+#answer .other { min-height: 36px; padding: 4px 12px; background: none; border-color: currentColor; white-space: normal; text-align: left; font-size: 14px; }
+
+section { margin-bottom: 24px; }
+section h2 { font: 600 16px var(--mono); margin-bottom: 8px; }
+ul { list-style: none; margin: 0; padding: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+li { display: grid; grid-template-columns: minmax(0, 1fr) 148px; align-items: center; gap: 12px; padding-right: 12px; }
+li + li { border-top: 1px solid var(--line); }
+.open { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr) 120px 130px; gap: 2px 16px; align-items: center; padding: 11px 0 11px 16px; min-height: 56px; }
+.open:hover .name { color: var(--accent); }
+.open:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 6px; }
+.name { font-weight: 600; }
+.sub { color: var(--soft); font-size: 14px; }
+.note { grid-column: 1 / -1; }
+.qty { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
+.qty button { padding: 0; font-size: 20px; line-height: 1; }
+.qty output { font: 600 16px var(--mono); font-variant-numeric: tabular-nums; }
+.ask { width: 100%; font-size: 14px; padding: 0 8px; color: var(--soft); border-style: dashed; }
+.empty { padding: 48px 16px; text-align: center; color: var(--soft); display: grid; gap: 14px; justify-items: center; }
+footer { display: flex; gap: 4px; justify-content: flex-end; }
+
+dialog { width: min(560px, 100%); max-height: 100dvh; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); padding: 22px; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog h2 { font-size: 20px; margin-bottom: 16px; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.wide { grid-column: 1 / -1; }
+label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
+label input, label textarea { font-size: 16px; font-weight: 400; }
+textarea { resize: vertical; }
+.error { color: var(--bad); font-size: 14px; }
+.hint { background: var(--raised); border-radius: 4px; padding: 6px 6px 6px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+.actions .danger { margin-right: auto; }
+
+#toast { position: fixed; left: 50%; bottom: 22px; translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: 12px; background: var(--ink); color: var(--bg); padding: 8px 10px 8px 18px; border-radius: 6px; min-height: 48px; max-width: calc(100vw - 32px); }
+#toast button { background: none; border-color: currentColor; color: inherit; min-height: 36px; padding: 0 12px; }
+
+@media (max-width: 760px) {
+  .bar { grid-template-columns: 1fr auto; gap: 10px 12px; padding: 10px 16px; }
+  .bar input { grid-column: 1 / -1; grid-row: 2; }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 16px 24px; }
+  #drawers { position: static; display: flex; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; gap: 6px; }
+  #drawers button { flex: none; gap: 8px; }
+  #types { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px 14px; padding: 2px 16px; }
+  #types button { flex: none; }
+  li { grid-template-columns: minmax(0, 1fr) 128px; gap: 8px; padding-right: 8px; }
+  .open { grid-template-columns: minmax(0, 1fr); padding-left: 14px; }
+  .sub:empty { display: none; }
+  .qty { grid-template-columns: 40px 1fr 40px; }
+  dialog { margin: auto 0 0; max-width: 100%; width: 100%; border-radius: 6px 6px 0 0; padding: 18px 16px; }
+}
+</style>
+</head>
+<body>
+<main id="login" hidden>
+  <form>
+    <h1>ALTIS 전자팀 물품</h1>
+    <label>팀 비밀번호<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="error" role="alert" hidden></p>
+    <button class="primary">들어가기</button>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header><div class="bar">
+    <h1>전자팀 물품</h1>
+    <input id="search" type="search" placeholder="뭐 찾으세요? 예: 기압 센서" aria-label="물품 찾기">
+    <button id="add" class="primary">물품 추가</button>
+  </div></header>
+  <div class="layout">
+    <nav id="drawers" aria-label="보관 위치"></nav>
+    <main>
+      <div id="answer" aria-live="polite" hidden></div>
+      <div id="types" role="group" aria-label="종류"></div>
+      <div id="list"></div>
+      <footer>
+        <button id="export" class="quiet">엑셀용 파일(CSV) 받기</button>
+        <button id="logout" class="quiet">로그아웃</button>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<dialog id="editor" aria-labelledby="editor-title">
+  <form novalidate>
+    <h2 id="editor-title"></h2>
+    <div class="fields">
+      <label class="wide">이름<input name="name" maxlength="120" autocomplete="off" placeholder="예: BMP388"></label>
+      <p class="hint wide" id="same" hidden><span></span><button type="button">그 물품 열기</button></p>
+      <label>보관 위치<input name="location" maxlength="40" list="locations" autocomplete="off" placeholder="예: S5"></label>
+      <label>칸<input name="slot" maxlength="40" list="slots" autocomplete="off" placeholder="예: Others(01)"></label>
+      <label>종류<input name="type" maxlength="40" list="type-names" autocomplete="off" placeholder="예: Sensor"></label>
+      <label>수량<input name="qty" type="number" inputmode="numeric" min="0" step="1" placeholder="모르면 비워 두기"></label>
+      <label>크기<input name="size" maxlength="60" autocomplete="off" placeholder="예: S0603"></label>
+      <label>값<input name="value" maxlength="60" autocomplete="off" placeholder="예: 10kΩ"></label>
+      <label class="wide">검색 키워드<input name="tags" maxlength="200" autocomplete="off" placeholder="비워 두면 AI가 채워요. 예: 기압, 고도 센서"></label>
+      <label class="wide">비고<textarea name="note" rows="2" maxlength="300"></textarea></label>
+    </div>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="remove" class="quiet danger">삭제</button>
+      <button type="button" id="cancel">닫기</button>
+      <button type="submit" id="more" value="more">저장하고 하나 더</button>
+      <button type="submit" id="save" class="primary" value="save">저장</button>
+    </div>
+  </form>
+  <datalist id="locations"></datalist><datalist id="slots"></datalist><datalist id="type-names"></datalist>
+</dialog>
+
+<div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
+
+<script src="config.js"></script>
+<script>
+const $ = (s, root = document) => root.querySelector(s);
+const sort = (list) => list.sort((a, b) => a.localeCompare(b, "ko", { numeric: true }));
+const uniq = (list) => sort([...new Set(list.filter(Boolean))]);
+const saved = { get token() { return localStorage.getItem("altis-parts-token") || ""; }, set token(t) { t ? localStorage.setItem("altis-parts-token", t) : localStorage.removeItem("altis-parts-token"); } };
+let items = [], place = "", kind = "", editing = null, toastTimer, searchTimer, searchRun = 0, nearby = [];
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+const title = (i) => i.name || i.value;
+const spec = (i) => [i.size, i.name && i.value].filter(Boolean).join(" · ");
+
+async function api(path, method = "GET", body) {
+  let res;
+  try {
+    res = await fetch(`${window.API_URL}/api/${path}`, { method, headers: { ...(body && { "Content-Type": "application/json" }), ...(saved.token && { Authorization: `Bearer ${saved.token}` }) }, body: body && JSON.stringify(body) });
+  } catch {
+    throw new Error("인터넷 연결을 확인하고 다시 해 주세요.");
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401 && path !== "login") { saved.token = ""; showLogin(); }
+    throw Object.assign(new Error(data.error || "문제가 생겼어요. 다시 해 주세요."), { status: res.status });
+  }
+  return data;
+}
+
+function toast(text, undo) {
+  clearTimeout(toastTimer);
+  $("#toast span").textContent = text;
+  const button = $("#toast button");
+  button.hidden = !undo;
+  button.onclick = () => { $("#toast").hidden = true; undo(); };
+  $("#toast").hidden = false;
+  toastTimer = setTimeout(() => { $("#toast").hidden = true; }, undo ? 8000 : 3500);
+}
+function showError(form, message) {
+  const p = $(".error", form);
+  p.textContent = message;
+  p.hidden = !message;
+}
+
+function showLogin(message = "") {
+  if ($("#editor").open) $("#editor").close();
+  $("#app").hidden = true;
+  $("#login").hidden = false;
+  showError($("#login"), message);
+}
+async function load() {
+  items = await api("items");
+  $("#login").hidden = true;
+  $("#app").hidden = false;
+  render();
+}
+function put(item) {
+  const at = items.findIndex((i) => i.id === item.id);
+  if (at < 0) { items.push(item); items.sort((a, b) => a.id - b.id); } else items[at] = item;
+  render();
+}
+
+function toggle(label, count, on, click, mono) {
+  const b = el("button", { onclick: click }, mono ? el("b", { textContent: label }) : label);
+  if (count !== undefined) b.append(el("span", { textContent: count }));
+  b.setAttribute("aria-pressed", on);
+  return b;
+}
+
+function render() {
+  const words = $("#search").value.toLowerCase().split(/\s+/).filter(Boolean);
+  let found = items.filter((i) => {
+    const text = [i.name, i.value, i.size, i.slot, i.type, i.location, i.tags, i.note].join(" ").toLowerCase();
+    return words.every((w) => text.includes(w)) && (!kind || i.type === kind);
+  });
+  // 글자가 똑같은 물품이 없으면 AI가 고른 비슷한 물품을 보여 줍니다.
+  if (!found.length && words.length) found = items.filter((i) => nearby.includes(i.id) && (!kind || i.type === kind));
+  const places = uniq(items.map((i) => i.location));
+  if (!places.includes(place)) place = "";
+  const count = (p) => found.filter((i) => !p || i.location === p).length;
+  $("#drawers").replaceChildren(
+    toggle("전체", count(""), !place, () => { place = ""; render(); }),
+    ...places.map((p) => toggle(p, count(p), place === p, () => { place = place === p ? "" : p; render(); }, true)));
+  const kinds = uniq(items.map((i) => i.type));
+  $("#types").replaceChildren(...kinds.map((k) => toggle(k, undefined, kind === k, () => { kind = kind === k ? "" : k; render(); })));
+
+  const shown = found.filter((i) => !place || i.location === place);
+  const groups = uniq(shown.map((i) => i.location)).map((p) =>
+    el("section", {}, el("h2", { textContent: p }), el("ul", {}, ...shown.filter((i) => i.location === p).map(row))));
+  if (!groups.length) {
+    const clear = el("button", { textContent: "검색과 필터 지우기", onclick: () => { $("#search").value = place = kind = ""; $("#answer").hidden = true; nearby = []; render(); } });
+    groups.push(el("div", { className: "empty" }, items.length ? words.length ? "찾는 물품이 없어요." : "조건에 맞는 물품이 없어요." : "아직 물품이 없어요. 첫 물품을 추가해 보세요.", ...(items.length ? [clear] : [])));
+  }
+  $("#list").replaceChildren(...groups);
+}
+
+function row(i) {
+  const open = el("button", { className: "open", onclick: () => edit(i) },
+    el("span", { className: "name", textContent: title(i) }),
+    el("span", { className: "sub", textContent: spec(i) }),
+    el("span", { className: "sub", textContent: i.slot && `칸 ${i.slot}` }));
+  if (i.note) open.append(el("span", { className: "sub note", textContent: i.note }));
+  let qty;
+  if (i.qty === null) {
+    qty = el("button", { className: "ask", textContent: "수량 입력", onclick: () => edit(i, "qty") });
+    qty.setAttribute("aria-label", `${title(i)} 수량 입력`);
+  } else {
+    const step = (sign, delta, label) => {
+      const b = el("button", { textContent: sign, disabled: delta < 0 && i.qty === 0, onclick: () => change(i, delta) });
+      b.setAttribute("aria-label", `${title(i)} ${label}`);
+      b.dataset.key = `${i.id}${sign}`;
+      return b;
+    };
+    qty = el("div", { className: "qty" }, step("−", -1, "하나 빼기"), el("output", { textContent: i.qty.toLocaleString() }), step("+", 1, "하나 더하기"));
+  }
+  return el("li", {}, open, qty);
+}
+
+async function change(item, delta) {
+  const key = document.activeElement?.dataset.key;
+  try {
+    put(await api(`items/${item.id}/qty`, "POST", { delta }));
+    if (key) $(`[data-key="${key}"]`)?.focus();
+  } catch (e) { toast(e.message); if (e.status === 404) load(); }
+}
+
+const form = $("#editor form");
+function options() {
+  const fill = (id, list) => $(id).replaceChildren(...uniq(list).map((value) => el("option", { value })));
+  fill("#locations", items.map((i) => i.location));
+  fill("#type-names", items.map((i) => i.type));
+  const here = form.elements.location.value.trim();
+  fill("#slots", items.filter((i) => !here || i.location === here).map((i) => i.slot));
+}
+function edit(item, focus = "name") {
+  editing = item;
+  form.reset();
+  showError(form, "");
+  $("#same").hidden = true;
+  $("#editor-title").textContent = item ? "물품 수정" : "물품 추가";
+  $("#remove").hidden = !item;
+  $("#more").hidden = !!item;
+  const start = item || { location: place, type: kind };
+  for (const [key, value] of Object.entries(start)) if (form.elements[key]) form.elements[key].value = value ?? "";
+  options();
+  if (!$("#editor").open) $("#editor").showModal();
+  form.elements[focus].focus();
+}
+form.elements.location.addEventListener("input", options);
+form.elements.name.addEventListener("input", () => {
+  const name = form.elements.name.value.trim().toLowerCase();
+  const same = !editing && name && items.find((i) => i.name.toLowerCase() === name);
+  $("#same").hidden = !same;
+  if (!same) return;
+  $("#same span").textContent = `이미 ${same.location}에 ${same.qty === null ? "수량 미입력으로" : `${same.qty}개`} 있어요.`;
+  $("#same button").onclick = () => edit(same, "qty");
+});
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (form.elements.qty.validity.badInput) return showError(form, "수량은 숫자로 입력해 주세요.");
+  const more = event.submitter?.value === "more";
+  const data = Object.fromEntries(new FormData(form));
+  const buttons = form.querySelectorAll(".actions button");
+  buttons.forEach((b) => { b.disabled = true; });
+  try {
+    const stored = editing
+      ? await api(`items/${editing.id}`, "PUT", { ...data, version: editing.version })
+      : await api("items", "POST", data);
+    put(stored);
+    if (more) {
+      for (const key of ["name", "qty", "size", "value", "tags", "note"]) form.elements[key].value = "";
+      $("#same").hidden = true;
+      showError(form, "");
+      options();
+      form.elements.name.focus();
+    } else $("#editor").close();
+    toast(`${title(stored)} 저장했어요.`);
+  } catch (e) {
+    showError(form, e.message);
+    if (e.status === 409) {
+      await load().catch(() => {});
+      const latest = items.find((i) => i.id === editing.id);
+      if (latest) { edit(latest); showError(form, e.message); }
+      else { $("#editor").close(); toast("다른 사람이 이미 삭제한 물품이에요."); }
+    }
+  } finally {
+    buttons.forEach((b) => { b.disabled = false; });
+  }
+});
+$("#remove").onclick = async () => {
+  const item = editing;
+  try {
+    await api(`items/${item.id}`, "DELETE");
+    items = items.filter((i) => i.id !== item.id);
+    $("#editor").close();
+    render();
+    toast(`${title(item)} 삭제했어요.`, async () => {
+      try { put(await api(`items/${item.id}/restore`, "POST")); } catch (e) { toast(e.message); }
+    });
+  } catch (e) { showError(form, e.message); }
+};
+$("#cancel").onclick = () => $("#editor").close();
+$("#add").onclick = () => edit(null);
+$("#search").addEventListener("input", () => {
+  nearby = [];
+  render();
+  clearTimeout(searchTimer);
+  searchRun++;
+  if ($("#search").value.trim().length < 2) { $("#answer").hidden = true; return; }
+  searchTimer = setTimeout(findBest, 450);
+});
+$("#search").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.isComposing && e.target.value.trim()) { clearTimeout(searchTimer); findBest(); }
+});
+
+// 가장 비슷한 물품의 위치를 크게 보여 줍니다.
+async function findBest() {
+  const run = ++searchRun;
+  let found;
+  try { found = await api("search", "POST", { query: $("#search").value }); }
+  catch (e) { if (run === searchRun) { $("#answer").hidden = true; toast(e.message); } return; }
+  if (run !== searchRun) return;
+  const [best, ...rest] = found.results;
+  $("#answer").hidden = !best;
+  nearby = found.results.map((i) => i.id);
+  render();
+  if (!best) return;
+  const open = (i) => () => edit(items.find((x) => x.id === i.id) || i);
+  const amount = best.qty === null ? "수량 미입력" : `${best.qty.toLocaleString()}개`;
+  $("#answer").replaceChildren(
+    el("button", { className: "best", onclick: open(best) },
+      el("span", { className: "where", textContent: best.location }),
+      el("span", { className: "what" }, el("b", { textContent: title(best) }), el("span", { textContent: [best.slot && `칸 ${best.slot}`, spec(best), amount].filter(Boolean).join(" · ") }))),
+    ...(rest.length ? [el("div", { className: "others" }, "이것도 비슷해요", ...rest.map((i) => el("button", { className: "other", textContent: `${title(i)} · ${i.location}`, onclick: open(i) })))] : []));
+}
+
+$("#export").onclick = () => {
+  // =, +, -, @로 시작하는 글은 엑셀이 수식으로 실행하지 못하게 막습니다.
+  const cell = (v) => { v = String(v ?? ""); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return `"${v.replaceAll('"', '""')}"`; };
+  const keys = ["location", "slot", "type", "name", "size", "value", "qty", "tags", "note"];
+  const lines = [["보관 위치", "칸", "종류", "이름", "크기", "값", "수량", "검색 키워드", "비고"], ...items.map((i) => keys.map((k) => i[k]))];
+  const url = URL.createObjectURL(new Blob(["\ufeff" + lines.map((l) => l.map(cell).join(",")).join("\r\n")], { type: "text/csv" }));
+  el("a", { href: url, download: `전자팀 물품 ${new Date().toLocaleDateString("sv")}.csv` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
+$("#logout").onclick = () => { saved.token = ""; items = []; showLogin(); };
+$("#login form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const f = event.target;
+  try {
+    saved.token = (await api("login", "POST", { password: f.elements.password.value })).token;
+    f.reset();
+    await load();
+  } catch (e) { showError(f, e.message); }
+});
+// 다른 사람이 바꾼 내용을 볼 수 있게, 화면으로 돌아오면 새로 불러옵니다.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && !$("#app").hidden && !$("#editor").open) load().catch((e) => { if (e.status !== 401) toast(e.message); });
+});
+if (saved.token) load().catch((e) => { if (e.status !== 401) showLogin(e.message); });
+else showLogin();
+</script>
+</body>
+</html>

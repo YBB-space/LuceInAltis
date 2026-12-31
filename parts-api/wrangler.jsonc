@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "altis-parts",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  // 화면이 있는 사이트 주소. 이 주소에서 온 요청만 받습니다.
+  "vars": { "SITE_ORIGIN": "https://luceinaltis.kro.kr" },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "altis-parts", "database_id": "f0e2513b-370a-48c0-82f8-14977b3df553" }
+  ],
+  "ai": { "binding": "AI" },
+  // 비밀번호 추측을 막기 위한 로그인 시도 제한 (IP당 1분에 10번)
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "7301", "simple": { "limit": 10, "period": 60 } }
+  ]
+}
