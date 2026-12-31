@@ -43,9 +43,8 @@ header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bot
 .bar { max-width: 1160px; margin: auto; padding: 12px 20px; display: grid; grid-template-columns: 180px 1fr auto; gap: 20px; align-items: center; }
 .bar h1 { font-size: 19px; }
 .bar-buttons { display: flex; gap: 8px; }
-#hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; min-height: 44px; color: var(--soft); font-size: 14px; }
-#hint[hidden] { display: none; }
-#hint button { font-size: 14px; color: var(--ink); text-decoration: underline; text-underline-offset: 4px; padding: 0 8px; }
+#logs { display: block; margin: 0 0 12px auto; font-size: 14px; }
+#logs[hidden] { display: none; }
 .layout { max-width: 1160px; margin: auto; padding: 20px; display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; align-items: start; }
 
 /* 서랍장처럼 보이는 위치 목록 */
@@ -100,7 +99,7 @@ dialog { width: min(560px, 100%); max-height: 100dvh; border: 1px solid var(--li
 .about { color: var(--soft); font-size: 14px; margin: 14px 0 0; }
 .promise { background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; margin-bottom: 16px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 16px; align-items: center; }
 .promise .where { color: var(--accent); font: 600 28px/1.15 var(--mono); max-width: 5ch; }
-.promise .motto { grid-column: 1 / -1; font-weight: 600; border-top: 1px solid var(--line); padding-top: 10px; }
+.promise .motto { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 10px; }
 #log-list { max-height: 60dvh; overflow-y: auto; }
 #log-list li { padding: 10px 14px; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
 #log-list time { color: var(--soft); font-size: 14px; }
@@ -122,6 +121,7 @@ textarea { resize: vertical; }
 @media (max-width: 760px) {
   .bar { grid-template-columns: 1fr auto; gap: 10px 12px; padding: 10px 16px; }
   .bar input { grid-column: 1 / -1; grid-row: 2; }
+  .bar input::placeholder { font-size: 14px; }
   .layout { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px 16px 24px; }
   #drawers { position: static; display: flex; overflow-x: auto; margin: 0 -16px; padding: 2px 16px; gap: 6px; }
   #drawers button { flex: none; gap: 8px; }
@@ -142,7 +142,7 @@ textarea { resize: vertical; }
 <div id="app">
   <header><div class="bar">
     <h1>전자팀 물품</h1>
-    <input id="search" type="search" placeholder="마음껏 입력하세요. AI가 다 찾아드려요" aria-label="물품 찾기">
+    <input id="search" type="search" placeholder="마음껏 입력하면 AI가 다 찾아요. 예: 가장 비싼 거" aria-label="물품 찾기">
     <div class="bar-buttons">
       <button id="admin">관리자</button>
       <button id="leave" hidden>관리자 나가기</button>
@@ -152,7 +152,7 @@ textarea { resize: vertical; }
   <div class="layout">
     <nav id="drawers" aria-label="보관 위치"></nav>
     <main>
-      <div id="hint"><span id="example">예를 들면 <button class="quiet">가장 비싼 거</button></span><button id="logs" class="quiet" hidden>이용 기록</button></div>
+      <button id="logs" hidden>이용 기록</button>
       <div id="answer" aria-live="polite" hidden></div>
       <div id="types" role="group" aria-label="종류"></div>
       <div id="list"></div>
@@ -180,8 +180,8 @@ textarea { resize: vertical; }
     <h2 id="use-title">이용 등록</h2>
     <div class="promise">
       <span class="where"></span>
-      <p><b></b><br>잘 사용하고, 무조건 원래 위치에 돌려놔 주세요.</p>
-      <p class="motto">알티스의 자산이자 당신의 자산입니다.</p>
+      <b></b>
+      <p class="motto"><b>알티스의 자산이자 당신의 자산입니다.</b><br>잘 사용하고, 무조건 원래 위치에 돌려놔 주세요.</p>
     </div>
     <div class="fields">
       <label>이름<input name="person" maxlength="40" autocomplete="name"></label>
@@ -305,7 +305,6 @@ function render() {
   const admin = !!saved.token;
   $("#admin").hidden = admin;
   $("#logs").hidden = !admin;
-  $("#hint").hidden = !!$("#search").value.trim();
   $("#add").hidden = $("#leave").hidden = !admin;
   const words = $("#search").value.toLowerCase().split(/\s+/).filter(Boolean);
   let found = items.filter((i) => {
@@ -378,7 +377,7 @@ function use(item) {
   useForm.reset();
   showError(useForm, "");
   $("#use .where").textContent = item.location;
-  $("#use .promise b").textContent = [title(item), item.slot && `칸 ${item.slot}`].filter(Boolean).join(" · ");
+  $("#use .where + b").textContent = [title(item), item.slot && `칸 ${item.slot}`].filter(Boolean).join(" · ");
   useForm.elements.person.value = localStorage.getItem("altis-parts-person") || "";
   useForm.elements.qty.value = 1;
   $("#use").showModal();
@@ -501,7 +500,6 @@ function startSearch() {
   render();
 }
 $("#search").addEventListener("input", startSearch);
-$("#example button").onclick = (e) => { $("#search").value = e.target.textContent; startSearch(); };
 $("#search").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.isComposing && e.target.value.trim()) { clearTimeout(searchTimer); findBest(); }
 });
