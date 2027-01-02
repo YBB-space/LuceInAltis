@@ -4,6 +4,7 @@ import { adminIrons, publicIrons } from "./irons.js";
 import { indexItems, search } from "./search.js";
 import { cloudflareUsage } from "./cloudflare-analytics.js";
 import { adminMail, mailReady, sendReceivedMail } from "./mail.js";
+import { adminSiteInfo, readSiteInfo } from "./site-info.js";
 import { adminSponsors, publicSponsors } from "./sponsors.js";
 
 const SESSION_SECONDS = 60 * 60 * 12;
@@ -95,6 +96,12 @@ function parseJoinRole(value) {
   return value;
 }
 
+// 로그인 표는 비밀번호 해시로 서명하므로, 비밀번호가 바뀌면 전에 나간 표는 모두 쓸 수 없습니다.
+async function joinToken(id, passwordHash) {
+  const expires = Math.floor(Date.now() / 1000) + JOIN_SESSION_SECONDS;
+  return `${id}.${expires}.${await sign(passwordHash, `join:${id}:${expires}`)}`;
+}
+
 // 이미 있는 아이디로 만들거나 바꾸려 하면 알기 쉬운 안내로 바꿉니다.
 async function uniqueUsername(query) {
   try {
@@ -105,14 +112,14 @@ async function uniqueUsername(query) {
   }
 }
 
-// 팀장은 지원서를 보기만 하고, 관리자는 지원서, 모집 상태, 스폰서를 다루며 사용량과 확인 메일은 보기만 합니다.
+// 팀장은 지원서를 보기만 하고, 관리자는 지원서, 모집 상태, 스폰서, 사이트 정보를 다루며 사용량과 확인 메일은 보기만 합니다.
 // 여기 적지 않은 기능은 최고 관리자만 쓸 수 있습니다.
 function roleAllows(role, method, path) {
   if (role === "owner") return true;
   if (method === "GET" && path === "/api/applications") return true;
   if (role !== "manager") return false;
   if (method === "GET" && (path === "/api/join/usage" || path === "/api/join/mail")) return true;
-  return /^\/api\/(applications|recruitment|join\/sponsors)(\/|$)/.test(path);
+  return /^\/api\/(applications|recruitment|join\/sponsors|join\/site-info)(\/|$)/.test(path);
 }
 
 async function handleJoinAdmin(request, env, url) {
@@ -124,8 +131,7 @@ async function handleJoinAdmin(request, env, url) {
     const admin = await env.DB.prepare("SELECT id, username, password_salt, password_hash FROM join_admins WHERE username = ?").bind(username).first();
     const providedHash = admin ? await hashJoinPassword(String(body.password ?? ""), admin.password_salt) : "0".repeat(64);
     if (!admin || !(await sameText(providedHash, admin.password_hash))) throw new HttpError(401, "아이디 또는 비밀번호가 맞지 않아요.");
-    const expires = Math.floor(Date.now() / 1000) + JOIN_SESSION_SECONDS;
-    return json({ token: `${admin.id}.${expires}.${await sign(admin.password_hash, `join:${admin.id}:${expires}`)}`, username: admin.username });
+    return json({ token: await joinToken(admin.id, admin.password_hash), username: admin.username });
   }
 
   const admin = await requireJoinAdmin(request, env);
@@ -135,11 +141,23 @@ async function handleJoinAdmin(request, env, url) {
     await uniqueUsername(env.DB.prepare("UPDATE join_admins SET username = ? WHERE id = ?").bind(username, admin.id).run());
     return json({ username, role: admin.role });
   }
+  if (url.pathname === "/api/join/me/password" && request.method === "PUT") {
+    await limit(env.LOGIN_LIMIT, request);
+    const body = await readBody(request);
+    const password = parseJoinPassword(body.password);
+    const saved = await env.DB.prepare("SELECT password_salt FROM join_admins WHERE id = ?").bind(admin.id).first("password_salt");
+    if (!(await sameText(await hashJoinPassword(String(body.current ?? ""), saved), admin.password_hash))) throw new HttpError(400, "지금 비밀번호가 맞지 않아요.");
+    const salt = randomSalt();
+    const hash = await hashJoinPassword(password, salt);
+    await env.DB.prepare("UPDATE join_admins SET password_salt = ?, password_hash = ? WHERE id = ?").bind(salt, hash, admin.id).run();
+    return json({ token: await joinToken(admin.id, hash) });
+  }
   if (!roleAllows(admin.role, request.method, url.pathname)) throw new HttpError(403, "이 계정의 권한으로는 할 수 없어요.");
   if (url.pathname === "/api/join/usage" && request.method === "GET") {
     return json({ ai: await aiUsage(env.DB), cloudflare: await cloudflareUsage(env) });
   }
   if (url.pathname === "/api/join/mail") return adminMail(request, env);
+  if (url.pathname === "/api/join/site-info") return adminSiteInfo(request, env);
   const sponsors = await adminSponsors(request, env, url);
   if (sponsors) return sponsors;
   if (url.pathname === "/api/join/admins" && request.method === "GET") {
@@ -334,6 +352,7 @@ async function handleApi(request, env, ctx, url) {
     return addUseLog(request, env);
   }
 
+  if (url.pathname === "/api/site-info" && request.method === "GET") return json(await readSiteInfo(env));
   const sponsors = await publicSponsors(request, env, url);
   if (sponsors) return sponsors;
 

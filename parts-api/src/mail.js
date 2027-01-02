@@ -2,6 +2,7 @@ import { take } from "./budget.js";
 import { HttpError, json, limit, readBody } from "./http.js";
 import { receivedMail } from "./mail-template.js";
 import { MailLoginError, isPlainAddress, sendGmail } from "./smtp.js";
+import { DEFAULT_SITE_INFO, readSiteInfo } from "./site-info.js";
 import { listSponsors } from "./sponsors.js";
 
 // 개인 Gmail은 하루 500통까지 보낼 수 있어서 여유를 두고 300통에서 멈춥니다.
@@ -37,13 +38,17 @@ export async function mailReady(env) {
   return !!env.MAIL_ENCRYPTION_KEY && !!(await readSender(env));
 }
 
-// 스폰서 목록을 읽지 못해도 메일은 보냅니다. 그때는 스폰서 부분만 빠집니다.
+// 스폰서나 연락처를 읽지 못해도 메일은 보냅니다. 그때는 스폰서 부분이 빠지고 기본 연락처가 들어갑니다.
 async function writeMail(env, origin, track) {
-  const sponsors = await listSponsors(env, origin).catch((error) => {
-    console.error("스폰서 목록 실패", error);
-    return [];
-  });
-  return receivedMail(track, sponsors);
+  const otherwise = (value) => (error) => {
+    console.error("메일에 넣을 정보를 읽지 못했습니다.", error);
+    return value;
+  };
+  const [sponsors, info] = await Promise.all([
+    listSponsors(env, origin).catch(otherwise([])),
+    readSiteInfo(env).catch(otherwise(DEFAULT_SITE_INFO)),
+  ]);
+  return receivedMail(track, sponsors, info);
 }
 
 // 메일이 실패해도 지원서 접수에는 영향을 주지 않습니다. 결과는 지원서에 남겨 운영자 페이지에 보여 줍니다.

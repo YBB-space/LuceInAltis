@@ -12,14 +12,13 @@
   const usageMessage = $("usage-message");
   const accountsMessage = $("accounts-message");
   const mailMessage = $("mail-message");
-  const mailForm = $("mail-form");
   const sponsorsMessage = $("sponsors-message");
   const records = $("application-records");
   const accounts = $("admin-accounts");
   const toggleRecruitment = $("toggle-recruitment");
   const roleLabels = { owner: "최고 관리자", manager: "관리자", lead: "팀장" };
-  const roleDetails = { owner: "모든 메뉴를 쓸 수 있어요.", manager: "지원서, 모집 상태, 스폰서를 관리하고 사이트 관리는 볼 수 있어요.", lead: "지원서를 볼 수 있어요." };
-  const VIEWS = ["applications", "sponsors", "site", "me"];
+  const roleDetails = { owner: "모든 메뉴를 쓸 수 있어요.", manager: "지원서, 모집 상태, 스폰서, 사이트 정보를 관리하고 사이트 관리는 볼 수 있어요.", lead: "지원서를 볼 수 있어요." };
+  const VIEWS = ["applications", "sponsors", "info", "site", "me"];
   const genderLabels = { male: "남성", female: "여성", undisclosed: "응답하지 않음" };
   const militaryLabels = { completed: "복무 완료", not_served: "미복무 / 입영 예정", serving: "복무 중", exempt: "면제", prefer_not_to_say: "응답하지 않음" };
   const trackLabels = { avionics: "에비오닉스", airframe: "동체", mission: "미션" };
@@ -28,6 +27,7 @@
   let applications = [];
   let filter = "all";
   let recruitmentOpen = false;
+  let sponsorCount = 0;
   let owner = false;
   let manager = false; // 최고 관리자도 포함합니다.
 
@@ -41,6 +41,16 @@
     return node;
   }
 
+  // 사람 그림에 등급 숫자를 붙입니다. 권한 이름은 옆에 글로도 있어서 화면 낭독기에는 읽히지 않게 합니다.
+  const roleLevels = { owner: 1, manager: 2, lead: 3 };
+  function roleIcon(role) {
+    const icon = el("span", { className: "role-icon" });
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="17" cy="13" r="4.2"/><path d="M9.5 25.5c.6-4.2 3.6-6.3 7.5-6.3s6.9 2.1 7.5 6.3"/></svg>';
+    icon.append(el("b", { textContent: roleLevels[role] }));
+    return icon;
+  }
+
   function showMessage(target, message, error = false) {
     target.textContent = message;
     target.dataset.state = error ? "error" : "";
@@ -48,12 +58,42 @@
 
   function showLogin(message, error = false) {
     sessionStorage.removeItem(TOKEN_KEY);
+    for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
     applications = [];
     opened.clear();
     records.replaceChildren();
     adminPanel.hidden = true;
     loginPanel.hidden = false;
     showMessage(loginMessage, message, error);
+  }
+
+  function openDialog(dialog) {
+    const message = dialog.querySelector(".message");
+    dialog.querySelector("form").reset();
+    if (message) showMessage(message, "");
+    dialog.showModal();
+  }
+
+  // 저장이 끝나면 모달을 닫고, 안 되면 모달 안에 이유를 보여 줍니다.
+  function onDialogSubmit(id, pending, save) {
+    const dialog = $(id);
+    const form = dialog.querySelector("form");
+    const message = dialog.querySelector(".message");
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const buttons = form.querySelectorAll("button");
+      for (const button of buttons) button.disabled = true;
+      showMessage(message, pending);
+      try {
+        await save(Object.fromEntries(new FormData(form)));
+        form.reset();
+        dialog.close();
+      } catch (error) {
+        showMessage(message, error.message, true);
+      } finally {
+        for (const button of buttons) button.disabled = false;
+      }
+    });
   }
 
   async function api(path, options = {}) {
@@ -76,7 +116,7 @@
 
   /* 메뉴 */
   function showView(moveFocus = false) {
-    const views = VIEWS.filter((view) => manager || !["sponsors", "site"].includes(view));
+    const views = VIEWS.filter((view) => manager || !["sponsors", "info", "site"].includes(view));
     const hash = location.hash.slice(1);
     // #mail처럼 사이트 관리 안의 한 부분을 가리키는 주소면 그 자리로 내려갑니다.
     const part = (manager && ["usage", "mail"].includes(hash)) || (owner && hash === "accounts") ? hash : "";
@@ -176,8 +216,8 @@
     $("mail-state").dataset.open = String(!!address);
     $("mail-address").textContent = address || "연결된 Gmail 없음";
     $("mail-detail").textContent = address ? "지원서가 접수되면 이 주소에서 지원자에게 확인 메일을 보내요." : "지원서는 접수되지만 확인 메일은 보내지 않아요.";
-    $("mail-form-title").textContent = address ? "보내는 Gmail 바꾸기" : "Gmail 연결";
-    $("mail-disconnect").hidden = !address || !owner;
+    $("mail-change").textContent = $("mail-dialog-title").textContent = address ? "메일 바꾸기" : "Gmail 연결";
+    $("mail-disconnect").hidden = !address;
   }
 
   /* 스폰서 */
@@ -200,7 +240,7 @@
         return el("article", { className: "record" }, toggle, detail);
       })
       : [el("p", { className: "empty", textContent: "등록된 스폰서가 없어요. 사이트와 메일에서 스폰서 영역을 숨기고 있어요." })]));
-    $("sponsor-create").replaceChildren(sponsorForm(null, sponsors.length + 1, sponsors.length + 1));
+    sponsorCount = sponsors.length;
   }
 
   // sponsor가 없으면 새로 추가하는 폼입니다.
@@ -215,7 +255,7 @@
     const message = el("p", { className: "message wide" });
     message.setAttribute("role", "status");
     const save = el("button", { type: "submit", className: "primary", textContent: sponsor ? "저장" : "추가" });
-    const actions = el("div", { className: "sponsor-actions wide" }, save);
+    const actions = el("div", { className: `${sponsor ? "sponsor-actions" : "dialog-foot"} wide` }, save);
     const form = el("form", { className: "sponsor-form" },
       el("div", { className: "logo-field wide" }, frame, el("div", {}, file, el("label", { htmlFor: fileId, textContent: sponsor ? "로고 바꾸기" : "로고 고르기" }),
         el("p", { className: "note", textContent: "PNG, JPG, WebP, SVG. 배경은 자동으로 지워요." }))),
@@ -231,6 +271,7 @@
       showMessage(message, "처리하고 있어요.");
       try {
         renderSponsors(await api(path, options));
+        $("sponsor-dialog").close();
         showMessage(sponsorsMessage, done);
         $("sponsors-heading").focus();
       } catch (error) {
@@ -272,8 +313,27 @@
         if (confirm(`${sponsor.name}을(를) 스폰서에서 삭제할까요? 삭제한 로고는 복구할 수 없어요.`)) send(`join/sponsors/${sponsor.id}`, { method: "DELETE" }, `${sponsor.name} 스폰서를 삭제했어요.`);
       });
       actions.append(remove);
+    } else {
+      const cancel = el("button", { type: "button", textContent: "취소" });
+      cancel.dataset.close = "";
+      actions.prepend(cancel);
     }
     return form;
+  }
+
+  /* 사이트 정보 */
+  function renderInfo(info) {
+    const row = (label, value) => el("div", {}, el("dt", { textContent: label }), el("dd", {}, value));
+    const link = (href, textContent) => el("a", { href, textContent, target: "_blank", rel: "noopener noreferrer" });
+    $("info-list").replaceChildren(
+      row("이메일", info.email),
+      row("인스타그램", link(`https://www.instagram.com/${info.instagram}/`, `@${info.instagram}`)),
+      row("유튜브", link(info.youtube, info.youtube.replace(/^https:\/\/(www\.)?/, ""))),
+      row("주소 (한국어)", info.address),
+      row("주소 (영어)", info.address_en));
+    const fields = $("info-dialog").querySelector("form").elements;
+    for (const [name, value] of Object.entries(info)) if (fields[name]) fields[name].defaultValue = value;
+    $("info-edit").disabled = false;
   }
 
   /* 사용량 */
@@ -400,8 +460,9 @@
   function renderAdmins(adminList) {
     accounts.replaceChildren(...adminList.map((item) => {
       const created = item.created_at ? `${utcDate(item.created_at).toLocaleDateString("ko-KR")} 추가` : "";
+      const icon = el("span", {}, roleIcon(item.role));
       const row = el("div", { className: "account-row" },
-        el("div", {}, item.username, el("small", { textContent: [item.current ? `${roleLabels[item.role]} · 현재 로그인한 계정` : "", created].filter(Boolean).join(" · ") })));
+        el("div", { className: "person" }, icon, el("div", {}, item.username, el("small", { textContent: [item.current ? `${roleLabels[item.role]} · 현재 로그인한 계정` : "", created].filter(Boolean).join(" · ") }))));
       if (!item.current) {
         const remove = el("button", { type: "button", className: "danger", textContent: "삭제" });
         remove.setAttribute("aria-label", `${item.username} 계정 삭제`);
@@ -425,6 +486,7 @@
           try {
             await api(`join/admins/${item.id}`, { method: "PUT", body: JSON.stringify({ role: role.value }) });
             item.role = role.value;
+            icon.replaceChildren(roleIcon(item.role));
             showMessage(accountsMessage, `${item.username} 계정을 ${roleLabels[item.role]} 권한으로 바꿨어요.`);
           } catch (error) {
             role.value = item.role;
@@ -449,13 +511,14 @@
 
   async function loadAll() {
     const buttons = document.querySelectorAll("[data-refresh]");
-    for (const target of [adminMessage, mailMessage, sponsorsMessage, usageMessage, accountsMessage]) showMessage(target, "");
+    for (const target of [adminMessage, mailMessage, sponsorsMessage, $("info-message"), usageMessage, accountsMessage]) showMessage(target, "");
     for (const button of buttons) button.disabled = true;
     await Promise.all([
       load("applications", (list) => { applications = list; renderApplications(); }, adminMessage),
       load("recruitment", (result) => renderRecruitment(result.open), adminMessage),
       ...(manager ? [
         load("sponsors", renderSponsors, sponsorsMessage),
+        load("site-info", renderInfo, $("info-message")),
         load("join/mail", renderMail, mailMessage),
         load("join/usage", renderUsage, usageMessage),
       ] : []),
@@ -466,10 +529,11 @@
 
   function renderMe(me) {
     $("current-admin").hidden = false;
-    $("current-admin").replaceChildren(me.username, el("small", { textContent: roleLabels[me.role] }));
+    $("current-admin").replaceChildren(roleIcon(me.role), el("div", {}, me.username, el("small", { textContent: roleLabels[me.role] })));
+    $("me-icon").replaceChildren(roleIcon(me.role));
     $("me-name").textContent = me.username;
     $("me-role").textContent = `${roleLabels[me.role]} 권한으로 ${roleDetails[me.role]}`;
-    $("me-form").elements.username.value = me.username;
+    $("username-dialog").querySelector("input").defaultValue = me.username;
   }
 
   async function showAdmin() {
@@ -512,57 +576,53 @@
     }
   });
 
-  $("admin-create-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const button = form.querySelector("button");
-    button.disabled = true;
-    showMessage(accountsMessage, "계정을 추가하고 있어요.");
-    try {
-      const created = await api("join/admins", { method: "POST", body: JSON.stringify({ username: form.elements.username.value, password: form.elements.password.value, role: form.elements.role.value }) });
-      form.reset();
-      showMessage(accountsMessage, `${created.username} 계정을 ${roleLabels[created.role]} 권한으로 추가했어요.`);
-      renderAdmins(await api("join/admins"));
-    } catch (error) {
-      showMessage(accountsMessage, error.message, true);
-    } finally {
-      button.disabled = false;
-    }
+  onDialogSubmit("account-dialog", "계정을 추가하고 있어요.", async (values) => {
+    const created = await api("join/admins", { method: "POST", body: JSON.stringify(values) });
+    await load("join/admins", renderAdmins, accountsMessage);
+    showMessage(accountsMessage, `${created.username} 계정을 ${roleLabels[created.role]} 권한으로 추가했어요.`);
   });
 
-  $("me-form").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const button = form.querySelector("button");
-    button.disabled = true;
-    showMessage($("me-message"), "저장하고 있어요.");
-    try {
-      const me = await api("join/me", { method: "PUT", body: JSON.stringify({ username: form.elements.username.value }) });
-      renderMe(me);
-      showMessage($("me-message"), `아이디를 바꿨어요. 다음 로그인부터 ${me.username} 아이디를 쓰면 돼요.`);
-      if (owner) await load("join/admins", renderAdmins, accountsMessage);
-    } catch (error) {
-      showMessage($("me-message"), error.message, true);
-    } finally {
-      button.disabled = false;
-    }
+  onDialogSubmit("username-dialog", "저장하고 있어요.", async (values) => {
+    const me = await api("join/me", { method: "PUT", body: JSON.stringify(values) });
+    renderMe(me);
+    showMessage($("me-message"), `아이디를 바꿨어요. 다음 로그인부터 ${me.username} 아이디를 쓰면 돼요.`);
+    if (owner) await load("join/admins", renderAdmins, accountsMessage);
   });
 
-  mailForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const button = mailForm.querySelector("button");
-    button.disabled = true;
-    showMessage(mailMessage, "시험 메일을 보내고 있어요.");
-    try {
-      const result = await api("join/mail", { method: "PUT", body: JSON.stringify({ address: mailForm.elements.address.value, app_password: mailForm.elements.app_password.value }) });
-      mailForm.reset();
-      renderMail(result);
-      showMessage(mailMessage, `연결했어요. ${result.address} 받은편지함에서 시험 메일을 확인해 주세요.`);
-    } catch (error) {
-      showMessage(mailMessage, error.message, true);
-    } finally {
-      button.disabled = false;
-    }
+  onDialogSubmit("password-dialog", "저장하고 있어요.", async ({ current, password, again }) => {
+    if (password !== again) throw new Error("새 비밀번호 두 칸이 서로 달라요.");
+    const { token } = await api("join/me/password", { method: "PUT", body: JSON.stringify({ current, password }) });
+    sessionStorage.setItem(TOKEN_KEY, token);
+    showMessage($("me-message"), "비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 쓰면 돼요.");
+  });
+
+  onDialogSubmit("info-dialog", "저장하고 있어요.", async (values) => {
+    renderInfo(await api("join/site-info", { method: "PUT", body: JSON.stringify(values) }));
+    showMessage($("info-message"), "저장했어요. 사이트에는 바로 나와요.");
+  });
+
+  onDialogSubmit("mail-dialog", "시험 메일을 보내고 있어요.", async (values) => {
+    const result = await api("join/mail", { method: "PUT", body: JSON.stringify(values) });
+    renderMail(result);
+    showMessage(mailMessage, `연결했어요. ${result.address} 받은편지함에서 시험 메일을 확인해 주세요.`);
+  });
+
+  const roleSelect = $("account-dialog").querySelector("select");
+  const describeRole = () => { $("account-role-note").textContent = roleDetails[roleSelect.value]; };
+  roleSelect.addEventListener("change", describeRole);
+
+  for (const button of document.querySelectorAll("[data-dialog]")) button.addEventListener("click", () => {
+    openDialog($(button.dataset.dialog));
+    describeRole();
+  });
+  $("sponsor-add").addEventListener("click", () => {
+    $("sponsor-create").replaceChildren(sponsorForm(null, sponsorCount + 1, sponsorCount + 1));
+    $("sponsor-dialog").showModal();
+  });
+  document.addEventListener("click", (event) => event.target.closest("[data-close]")?.closest("dialog").close());
+  // 저장하는 동안에는 Esc로 닫히지 않게 해서 결과를 놓치지 않습니다.
+  for (const dialog of document.querySelectorAll("dialog")) dialog.addEventListener("cancel", (event) => {
+    if (dialog.querySelector("[data-close]:disabled")) event.preventDefault();
   });
 
   $("mail-disconnect").addEventListener("click", async (event) => {

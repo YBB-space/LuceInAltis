@@ -63,7 +63,12 @@
     .sidebar-foot { display: grid; gap: 4px; margin-top: auto; padding-top: 20px; }
     .sidebar-foot a, .sidebar-foot button { display: flex; align-items: center; min-height: 40px; padding: 6px 12px; border: 0; color: var(--muted); font-size: 13px; text-align: left; text-decoration: none; }
     .sidebar-foot a:hover, .sidebar-foot button:hover { color: var(--text); }
-    .who { padding: 12px 12px 4px; border-top: 1px solid var(--line-soft); margin-top: 8px; color: var(--body); font-size: 13px; overflow-wrap: anywhere; }
+    .person { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .person > :last-child { min-width: 0; }
+    .role-icon { position: relative; display: block; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--raised); color: var(--body); }
+    .role-icon svg { display: block; width: 100%; height: 100%; }
+    .role-icon b { position: absolute; right: -4px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; background: #e5e2da; color: #111; font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; }
+    .who { padding: 14px 12px 6px; border-top: 1px solid var(--line-soft); margin-top: 8px; color: var(--body); font-size: 13px; overflow-wrap: anywhere; }
     .who small { display: block; color: var(--muted); font-size: 12px; }
 
     .content { min-width: 0; padding: 44px 48px 88px; }
@@ -77,7 +82,7 @@
     .recruitment strong { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 500; }
     .recruitment strong::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
     .recruitment[data-open="true"] strong::before { background: #7fc99a; }
-    .recruitment.plain strong::before { content: none; }
+    .person strong::before { content: none !important; }
     .recruitment p { color: var(--body); font-size: 13px; }
     .filters { display: flex; flex-wrap: wrap; gap: 6px; }
     .filters button { min-height: 40px; padding: 6px 13px; color: var(--body); font-size: 13px; }
@@ -103,7 +108,7 @@
     .sponsor-toggle { grid-template-columns: 14px 24px 132px minmax(0, 1fr) minmax(0, 1.2fr); min-height: 76px; }
     .sponsor-toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sponsor-toggle .order { color: var(--muted); font-variant-numeric: tabular-nums; }
-    .sponsor-toggle img { display: block; width: auto; height: auto; max-width: 120px; max-height: 42px; filter: brightness(0) invert(1); }
+    .sponsor-toggle img { justify-self: center; display: block; width: auto; height: auto; max-width: 120px; max-height: 42px; filter: brightness(0) invert(1); }
     .sponsor-form { display: grid; grid-template-columns: 1.1fr 1.5fr 110px; gap: 16px 12px; max-width: 760px; }
     .sponsor-form .wide { grid-column: 1 / -1; }
     .logo-field { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
@@ -154,15 +159,30 @@
     .note { max-width: 72ch; color: var(--muted); font-size: 13px; }
 
     /* 관리자 계정 */
-    .account-form { display: flex; align-items: end; gap: 12px; }
-    .account-form label { flex: 1 1 0; min-width: 0; }
-    .account-form.narrow { max-width: 520px; }
     .account-list { border-top: 1px solid var(--line); }
     .account-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
     .account-row small { display: block; color: var(--muted); font-size: 13px; }
-    .account-form select { min-height: 48px; }
     .account-tools { display: flex; flex: none; gap: 8px; }
     .account-tools :is(button, select) { font-size: 13px; }
+
+    .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+
+    /* 사이트 정보 */
+    .info-list { margin: 0; border-top: 1px solid var(--line); }
+    .info-list > div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+    .info-list dt { color: var(--muted); }
+    .info-list dd { margin: 0; overflow-wrap: anywhere; }
+
+    /* 모달 */
+    dialog { width: min(460px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 28px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); }
+    dialog.wide { width: min(640px, calc(100% - 32px)); }
+    dialog::backdrop { background: rgba(4,5,5,.7); }
+    dialog h2 { margin-bottom: 20px; font-size: 20px; }
+    dialog form { display: grid; gap: 18px; }
+    dialog :is(input, select) { background: var(--bg); }
+    dialog select { min-height: 48px; }
+    .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+    .dialog-foot button { min-height: 48px; padding-inline: 20px; }
 
     @media (max-width: 860px) {
       .app { display: block; }
@@ -170,7 +190,7 @@
       .brand { margin: 0; }
       .brand img { height: 26px; }
       .menu { grid-row: 2; grid-column: 1 / -1; display: flex; gap: 0; margin: 4px -8px 0; overflow-x: auto; scrollbar-width: none; }
-      .menu a { min-height: 46px; padding: 8px; margin-right: 10px; border-radius: 0; border-bottom: 2px solid transparent; white-space: nowrap; gap: 7px; }
+      .menu a { min-height: 46px; padding: 8px 6px; margin-right: 5px; font-size: 13px; border-radius: 0; border-bottom: 2px solid transparent; white-space: nowrap; gap: 7px; }
       .menu a:hover { background: none; }
       .menu a[aria-current="page"] { background: none; border-bottom-color: var(--accent); }
       .sidebar-foot { display: flex; margin: 0; padding: 0; }
@@ -189,7 +209,7 @@
       .sponsor-form .link { grid-column: 1 / -1; grid-row: 3; }
       .charts { grid-template-columns: minmax(0, 1fr); }
       .part { scroll-margin-top: 110px; }
-      .account-form { flex-direction: column; align-items: stretch; }
+      .info-list > div { grid-template-columns: 96px minmax(0, 1fr); }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
@@ -215,12 +235,13 @@
       <nav class="menu" aria-label="운영자 메뉴">
         <a href="#applications">지원서<b id="application-count" hidden></b></a>
         <a href="#sponsors" data-manager>스폰서</a>
+        <a href="#info" data-manager>사이트 정보</a>
         <a href="#site" data-manager>사이트 관리</a>
         <a href="#me">마이페이지</a>
       </nav>
       <div class="sidebar-foot">
         <a href="join.html" target="_blank" rel="noopener">조인 페이지 ↗</a>
-        <p class="who" id="current-admin" hidden></p>
+        <div class="who person" id="current-admin" hidden></div>
         <button type="button" id="admin-logout">로그아웃</button>
       </div>
     </aside>
@@ -240,14 +261,17 @@
       </section>
 
       <section class="view" id="view-sponsors" aria-labelledby="sponsors-heading" hidden>
-        <div class="view-head"><h1 id="sponsors-heading" tabindex="-1">스폰서</h1><a href="index.html#partner" target="_blank" rel="noopener">사이트에서 보기 ↗</a></div>
+        <div class="view-head"><h1 id="sponsors-heading" tabindex="-1">스폰서</h1><div class="row-actions"><a href="index.html#partner" target="_blank" rel="noopener">사이트에서 보기 ↗</a><button type="button" id="sponsor-add">스폰서 추가</button></div></div>
         <p class="note">홈과 스폰서 페이지, 지원 확인 메일에 위에서부터 차례로 나와요. 줄 수와 로고 크기는 개수에 맞춰 자동으로 정해져요.</p>
         <p class="message" id="sponsors-message" role="status" aria-live="polite"></p>
         <div class="records" id="sponsor-records"></div>
-        <div class="block">
-          <h2>새 스폰서 추가</h2>
-          <div id="sponsor-create"></div>
-        </div>
+      </section>
+
+      <section class="view" id="view-info" aria-labelledby="info-heading" hidden>
+        <div class="view-head"><h1 id="info-heading" tabindex="-1">사이트 정보</h1><button type="button" id="info-edit" data-dialog="info-dialog" disabled>정보 바꾸기</button></div>
+        <p class="note">모든 페이지의 메뉴와 맨 아래, 지원 확인 메일에 나오는 연락처예요.</p>
+        <p class="message" id="info-message" role="status" aria-live="polite"></p>
+        <dl class="info-list" id="info-list"></dl>
       </section>
 
       <section class="view" id="view-site" aria-labelledby="site-heading" hidden>
@@ -270,53 +294,85 @@
           <h2 id="mail-heading">확인 메일</h2>
           <div class="recruitment" id="mail-state" data-open="false">
             <div><strong id="mail-address">연결 상태 확인 중</strong><p id="mail-detail"></p></div>
-            <button type="button" id="mail-disconnect" hidden>연결 해제</button>
+            <div class="row-actions" data-owner><button type="button" id="mail-change" data-dialog="mail-dialog">메일 바꾸기</button><button type="button" id="mail-disconnect" hidden>연결 해제</button></div>
           </div>
           <p class="message" id="mail-message" role="status" aria-live="polite"></p>
-          <div class="block" data-owner>
-            <h3 id="mail-form-title">Gmail 연결</h3>
-            <form class="account-form" id="mail-form">
-              <label>Gmail 주소<input name="address" type="email" maxlength="254" autocomplete="off" required /></label>
-              <label>앱 비밀번호 (16자)<input name="app_password" type="password" maxlength="40" autocomplete="off" required /></label>
-              <button class="primary" type="submit">시험 메일 보내고 저장</button>
-            </form>
-            <p class="note">앱 비밀번호는 Gmail 로그인 비밀번호와 다릅니다. 그 Gmail 계정에서 2단계 인증을 켠 뒤 <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">Google 앱 비밀번호 ↗</a>에서 만들 수 있어요. 이 비밀번호로는 그 메일함을 읽을 수도 있으니 개인 계정보다 동아리 전용 계정을 권해요.</p>
-          </div>
         </section>
 
         <section class="part" id="accounts" data-owner aria-labelledby="accounts-heading">
-          <h2 id="accounts-heading">관리자 계정</h2>
+          <div class="view-head"><h2 id="accounts-heading">관리자 계정</h2><button type="button" data-dialog="account-dialog">관리자 추가</button></div>
           <p class="message" id="accounts-message" role="status" aria-live="polite"></p>
           <div class="account-list" id="admin-accounts"></div>
-          <div class="block">
-            <h3>새 관리자 추가</h3>
-            <p class="note">최고 관리자는 모든 메뉴를 쓰고, 관리자는 지원서, 모집 상태, 스폰서를 관리하고 사이트 관리는 보기만 해요. 팀장은 지원서를 보기만 할 수 있어요.</p>
-            <form class="account-form" id="admin-create-form">
-              <label>아이디 (한글 가능, 2자 이상)<input name="username" type="text" minlength="2" maxlength="80" autocomplete="off" required /></label>
-              <label>비밀번호 (12자 이상)<input name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /></label>
-              <label>권한<select name="role"><option value="lead">팀장</option><option value="manager">관리자</option><option value="owner">최고 관리자</option></select></label>
-              <button class="primary" type="submit">추가</button>
-            </form>
-          </div>
         </section>
       </section>
 
       <section class="view" id="view-me" aria-labelledby="me-heading" hidden>
         <div class="view-head"><h1 id="me-heading" tabindex="-1">마이페이지</h1></div>
-        <div class="recruitment plain"><div><strong id="me-name"></strong><p id="me-role"></p></div></div>
+        <div class="recruitment"><div class="person"><span id="me-icon"></span><div><strong id="me-name"></strong><p id="me-role"></p></div></div><div class="row-actions"><button type="button" data-dialog="username-dialog">아이디 바꾸기</button><button type="button" data-dialog="password-dialog">비밀번호 바꾸기</button></div></div>
         <p class="message" id="me-message" role="status" aria-live="polite"></p>
-        <div class="block">
-          <h2>아이디 바꾸기</h2>
-          <form class="account-form narrow" id="me-form">
-            <label>새 아이디 (한글 가능, 2자 이상)<input name="username" type="text" minlength="2" maxlength="80" autocomplete="username" required /></label>
-            <button class="primary" type="submit">저장</button>
-          </form>
-          <p class="note">아이디를 바꿔도 비밀번호는 그대로예요.</p>
-        </div>
       </section>
     </main>
   </div>
+
+  <dialog id="mail-dialog" aria-labelledby="mail-dialog-title">
+    <h2 id="mail-dialog-title">메일 바꾸기</h2>
+    <form>
+      <label>Gmail 주소<input name="address" type="email" maxlength="254" autocomplete="off" required /></label>
+      <label>앱 비밀번호 (16자)<input name="app_password" type="password" maxlength="40" autocomplete="off" required /></label>
+      <p class="note">앱 비밀번호는 Gmail 로그인 비밀번호와 달라요. 그 계정에서 2단계 인증을 켠 뒤 <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">Google 앱 비밀번호 ↗</a>에서 만들 수 있어요. 이 비밀번호로 메일함을 읽을 수도 있으니 동아리 전용 계정을 권해요.</p>
+      <p class="message" role="status" aria-live="polite"></p>
+      <div class="dialog-foot"><button type="button" data-close>취소</button><button class="primary" type="submit">시험 메일 보내고 저장</button></div>
+    </form>
+  </dialog>
+  <dialog id="account-dialog" aria-labelledby="account-dialog-title">
+    <h2 id="account-dialog-title">새 관리자 추가</h2>
+    <form>
+      <label>아이디 (한글 가능, 2자 이상)<input name="username" type="text" minlength="2" maxlength="80" autocomplete="off" required /></label>
+      <label>비밀번호 (12자 이상)<input name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /></label>
+      <label>권한<select name="role"><option value="lead">팀장</option><option value="manager">관리자</option><option value="owner">최고 관리자</option></select></label>
+      <p class="note" id="account-role-note"></p>
+      <p class="message" role="status" aria-live="polite"></p>
+      <div class="dialog-foot"><button type="button" data-close>취소</button><button class="primary" type="submit">추가</button></div>
+    </form>
+  </dialog>
+  <dialog id="username-dialog" aria-labelledby="username-dialog-title">
+    <h2 id="username-dialog-title">아이디 바꾸기</h2>
+    <form>
+      <label>새 아이디 (한글 가능, 2자 이상)<input name="username" type="text" minlength="2" maxlength="80" autocomplete="username" required /></label>
+      <p class="note">비밀번호는 그대로예요.</p>
+      <p class="message" role="status" aria-live="polite"></p>
+      <div class="dialog-foot"><button type="button" data-close>취소</button><button class="primary" type="submit">저장</button></div>
+    </form>
+  </dialog>
+  <dialog id="password-dialog" aria-labelledby="password-dialog-title">
+    <h2 id="password-dialog-title">비밀번호 바꾸기</h2>
+    <form>
+      <label>지금 비밀번호<input name="current" type="password" maxlength="200" autocomplete="current-password" required /></label>
+      <label>새 비밀번호 (12자 이상)<input name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /></label>
+      <label>새 비밀번호 한 번 더<input name="again" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /></label>
+      <p class="note">다른 기기에서는 로그아웃돼요.</p>
+      <p class="message" role="status" aria-live="polite"></p>
+      <div class="dialog-foot"><button type="button" data-close>취소</button><button class="primary" type="submit">저장</button></div>
+    </form>
+  </dialog>
+  <dialog id="info-dialog" aria-labelledby="info-dialog-title">
+    <h2 id="info-dialog-title">사이트 정보 바꾸기</h2>
+    <form>
+      <label>이메일<input name="email" type="email" maxlength="254" autocomplete="off" required /></label>
+      <label>인스타그램 아이디<input name="instagram" type="text" maxlength="100" autocomplete="off" required /></label>
+      <label>유튜브 주소<input name="youtube" type="text" inputmode="url" maxlength="200" autocomplete="off" required /></label>
+      <label>주소 (한국어)<input name="address" type="text" maxlength="100" autocomplete="off" required /></label>
+      <label>주소 (영어)<input name="address_en" type="text" maxlength="100" autocomplete="off" required /></label>
+      <p class="message" role="status" aria-live="polite"></p>
+      <div class="dialog-foot"><button type="button" data-close>취소</button><button class="primary" type="submit">저장</button></div>
+    </form>
+  </dialog>
+  <dialog class="wide" id="sponsor-dialog" aria-labelledby="sponsor-dialog-title">
+    <h2 id="sponsor-dialog-title">새 스폰서 추가</h2>
+    <div id="sponsor-create"></div>
+  </dialog>
+
   <script src="admin-logo.js?v=20270103-1"></script>
-  <script src="admin.js?v=20270103-6"></script>
+  <script src="admin.js?v=20270103-7"></script>
 </body>
 </html>
