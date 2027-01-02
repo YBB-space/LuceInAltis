@@ -16,6 +16,7 @@
   const aiUsageBar = document.getElementById("ai-usage-bar");
   const aiUsageTrack = aiUsageBar?.parentElement;
   const applicationUsageValue = document.getElementById("application-usage-value");
+  const cloudflareAnalyticsStatus = document.getElementById("cloudflare-analytics-status");
   const statusLabels = { received: "접수", reviewing: "검토 중", interview: "면접", accepted: "합격", declined: "불합격" };
   const genderLabels = { male: "남성", female: "여성", undisclosed: "응답하지 않음" };
   const militaryLabels = { completed: "복무 완료", not_served: "미복무 / 입영 예정", serving: "복무 중", exempt: "면제", prefer_not_to_say: "응답하지 않음" };
@@ -145,11 +146,47 @@
       if (!applications.length) showEmpty();
       else records.replaceChildren(...applications.map(renderRecord));
       renderAdmins(admins);
-      const percent = usage.ai.max ? Math.min(100, Math.round((usage.ai.used / usage.ai.max) * 100)) : 0;
-      aiUsageValue.textContent = `${Math.round(usage.ai.used).toLocaleString("ko-KR")} / ${usage.ai.max.toLocaleString("ko-KR")} 뉴런 (${percent}%)`;
-      aiUsageBar.style.width = `${percent}%`;
-      aiUsageTrack.setAttribute("aria-valuenow", String(Math.round(usage.ai.used)));
       applicationUsageValue.textContent = `${usage.applications_today.toLocaleString("ko-KR")}건 · 오늘 접수`;
+      const accountUsage = usage.cloudflare;
+      if (accountUsage?.available) {
+        const workerRequests = accountUsage.workers.requests;
+        const aiNeurons = accountUsage.workers_ai.neurons;
+        const d1Read = accountUsage.d1.rows_read;
+        const d1Write = accountUsage.d1.rows_written;
+        const format = (value) => Number(value || 0).toLocaleString("ko-KR");
+        document.getElementById("cf-workers-requests").textContent = `${format(workerRequests)}회 요청`;
+        document.getElementById("cf-workers-errors").textContent = `${format(accountUsage.workers.errors)}회 오류 · 하위 요청 ${format(accountUsage.workers.subrequests)}회`;
+        document.getElementById("cf-workers-detail").textContent = `구간별 CPU P99 최대 ${format(accountUsage.workers.cpu_time_p99_ms)} ms · ${format(accountUsage.workers.scripts_reported)}개 Worker · 무료 기준 100,000 요청/일`;
+        aiUsageValue.textContent = `${format(aiNeurons)} 뉴런`;
+        const aiPercent = Math.min(100, Math.round((aiNeurons / 10000) * 100));
+        aiUsageBar.style.width = `${aiPercent}%`;
+        aiUsageTrack.setAttribute("aria-valuenow", String(Math.round(aiNeurons)));
+        document.getElementById("ai-usage-detail").textContent = `${format(accountUsage.workers_ai.requests)}회 추론 요청 · 무료 기준 10,000 뉴런/일 · 사이트 내부 예산 ${format(usage.ai.used)} / ${format(usage.ai.max)}`;
+        document.getElementById("cf-d1-read").textContent = `${format(d1Read)}행 읽기`;
+        document.getElementById("cf-d1-write").textContent = `${format(d1Write)}행 쓰기 · 무료 기준 500만 읽기 / 10만 쓰기 행/일`;
+        document.getElementById("cf-d1-detail").textContent = `쿼리 ${format(accountUsage.d1.read_queries)}회 읽기 / ${format(accountUsage.d1.write_queries)}회 쓰기 · 응답 ${(accountUsage.d1.response_bytes / 1024 ** 2).toFixed(2)} MB · 쿼리 시간 ${format(accountUsage.d1.query_time_ms)} ms · 이번 달 ${format(accountUsage.d1.month_rows_read)}행 읽기 / ${format(accountUsage.d1.month_rows_written)}행 쓰기`;
+        document.getElementById("cf-d1-storage").textContent = accountUsage.d1.storage_bytes === null ? "분석 미수신" : `${(accountUsage.d1.storage_bytes / 1024 ** 3).toFixed(3)} GB`;
+        document.getElementById("cf-d1-databases").textContent = accountUsage.d1.databases_reported === null ? "저장 공간 Analytics 미수신" : `${format(accountUsage.d1.databases_reported)}개 데이터베이스 · 무료 기준 5 GB · ${accountUsage.d1.storage_latest_at ? new Date(accountUsage.d1.storage_latest_at).toLocaleString("ko-KR") : "표본 없음"} 표본`;
+        cloudflareAnalyticsStatus.textContent = `Cloudflare 계정 분석 연결됨 · ${new Date(accountUsage.fetched_at).toLocaleString("ko-KR")} 집계 · 분석 반영은 지연될 수 있어요.`;
+        cloudflareAnalyticsStatus.dataset.state = "";
+      } else {
+        document.getElementById("cf-workers-requests").textContent = "분석 연결 필요";
+        document.getElementById("cf-workers-errors").textContent = "Cloudflare 계정 실제 요청량을 불러오지 못했어요.";
+        document.getElementById("cf-workers-detail").textContent = "실제 요청량과 제한 대비 사용률은 Analytics 연결 후 표시됩니다.";
+        aiUsageValue.textContent = "분석 연결 필요";
+        aiUsageBar.style.width = "0%";
+        aiUsageTrack.setAttribute("aria-valuenow", "0");
+        document.getElementById("ai-usage-detail").textContent = `사이트 내부 예산 사용량 ${Math.round(usage.ai.used).toLocaleString("ko-KR")} / ${usage.ai.max.toLocaleString("ko-KR")} 뉴런`;
+        document.getElementById("cf-d1-read").textContent = "분석 연결 필요";
+        document.getElementById("cf-d1-write").textContent = "실제 누적 사용량을 불러오지 못했어요.";
+        document.getElementById("cf-d1-detail").textContent = "쿼리 수와 월 누적 행 수도 함께 불러옵니다.";
+        document.getElementById("cf-d1-storage").textContent = "분석 연결 필요";
+        document.getElementById("cf-d1-databases").textContent = "Cloudflare 계정 분석 연결 후 표시돼요.";
+        cloudflareAnalyticsStatus.textContent = accountUsage?.reason === "analytics_token_missing"
+          ? "읽기 전용 Analytics API token을 Worker secret CF_ANALYTICS_TOKEN에 등록하면 실제 계정 사용량이 표시됩니다."
+          : "Cloudflare Analytics API 연결을 확인해 주세요. 계정 전체 청구 금액은 Cloudflare 대시보드에서 확인할 수 있어요.";
+        cloudflareAnalyticsStatus.dataset.state = "error";
+      }
     } catch (error) {
       showMessage(adminMessage, error.message, true);
     } finally {

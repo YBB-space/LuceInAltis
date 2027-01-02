@@ -1,0 +1,109 @@
+const GRAPHQL_ENDPOINT = "https://api.cloudflare.com/client/v4/graphql";
+const CACHE_MS = 5 * 60 * 1000;
+let cached = null;
+let cachedAt = 0;
+
+const sum = (groups, field) => groups.reduce((total, group) => total + (Number(group.sum?.[field]) || 0), 0);
+const max = (groups, field) => groups.reduce((value, group) => Math.max(value, Number(group.quantiles?.[field]) || 0), 0);
+
+async function queryCloudflare(token, query) {
+  try {
+    const response = await fetch(GRAPHQL_ENDPOINT, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ query }),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    const body = await response.json().catch(() => null);
+    if (!body?.data || body.errors?.length) return null;
+    return body.data.viewer?.accounts?.[0] || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function cloudflareUsage(env) {
+  const token = String(env.CF_ANALYTICS_TOKEN || "");
+  const accountTag = String(env.CF_ACCOUNT_ID || "");
+  if (!token || !accountTag) return { available: false, reason: "analytics_token_missing" };
+  if (cached && Date.now() - cachedAt < CACHE_MS) return { available: true, cached: true, ...cached };
+
+  const now = new Date();
+  const day = now.toISOString().slice(0, 10);
+  const start = `${day}T00:00:00.000Z`;
+  const end = now.toISOString();
+  const storageStart = new Date(now.getTime() - 31 * 24 * 60 * 60 * 1000).toISOString();
+  const shared = `viewer { accounts(filter: { accountTag: "${accountTag}" }) {`;
+  const monthStart = `${day.slice(0, 7)}-01`;
+  const coreQuery = `query ALTISUsage { ${shared}
+    workersInvocationsAdaptive(limit: 10000, filter: { datetime_geq: "${start}", datetime_leq: "${end}" }) {
+      sum { requests errors subrequests }
+      quantiles { cpuTimeP99 }
+      dimensions { scriptName }
+    }
+    d1AnalyticsAdaptiveGroups(limit: 10000, filter: { date_geq: "${day}", date_leq: "${day}" }) {
+      sum { rowsRead rowsWritten readQueries writeQueries queryBatchResponseBytes queryBatchTimeMs }
+    }
+    d1AnalyticsMonthGroups: d1AnalyticsAdaptiveGroups(limit: 10000, filter: { date_geq: "${monthStart}", date_leq: "${day}" }) {
+      sum { rowsRead rowsWritten }
+    }
+    aiInferenceAdaptiveGroups(limit: 200, filter: { date: "${day}" }) {
+      count
+      sum { totalNeurons }
+    }
+  } } }`;
+  const storageQuery = `query ALTISStorage { ${shared}
+    d1StorageAdaptiveGroups(limit: 10000, filter: { datetime_geq: "${storageStart}", datetime_leq: "${end}" }) {
+      dimensions { databaseId datetime }
+      max { databaseSizeBytes }
+    }
+  } } }`;
+  const [account, storageAccount] = await Promise.all([queryCloudflare(token, coreQuery), queryCloudflare(token, storageQuery)]);
+  if (!account) return { available: false, reason: "analytics_unavailable" };
+
+  const storageByDatabase = new Map();
+  for (const group of storageAccount?.d1StorageAdaptiveGroups || []) {
+    const databaseId = group.dimensions?.databaseId;
+    if (!databaseId) continue;
+    const current = storageByDatabase.get(databaseId);
+    if (!current || String(group.dimensions?.datetime || "") > current.datetime) {
+      storageByDatabase.set(databaseId, {
+        datetime: String(group.dimensions?.datetime || ""),
+        bytes: Number(group.max?.databaseSizeBytes) || 0,
+      });
+    }
+  }
+  const aiGroups = account.aiInferenceAdaptiveGroups || [];
+  const values = {
+    period: "UTC day",
+    fetched_at: now.toISOString(),
+    workers: {
+      requests: sum(account.workersInvocationsAdaptive || [], "requests"),
+      errors: sum(account.workersInvocationsAdaptive || [], "errors"),
+      subrequests: sum(account.workersInvocationsAdaptive || [], "subrequests"),
+      cpu_time_p99_ms: max(account.workersInvocationsAdaptive || [], "cpuTimeP99"),
+      scripts_reported: new Set((account.workersInvocationsAdaptive || []).map((group) => group.dimensions?.scriptName).filter(Boolean)).size,
+    },
+    d1: {
+      rows_read: sum(account.d1AnalyticsAdaptiveGroups || [], "rowsRead"),
+      rows_written: sum(account.d1AnalyticsAdaptiveGroups || [], "rowsWritten"),
+      read_queries: sum(account.d1AnalyticsAdaptiveGroups || [], "readQueries"),
+      write_queries: sum(account.d1AnalyticsAdaptiveGroups || [], "writeQueries"),
+      response_bytes: sum(account.d1AnalyticsAdaptiveGroups || [], "queryBatchResponseBytes"),
+      query_time_ms: sum(account.d1AnalyticsAdaptiveGroups || [], "queryBatchTimeMs"),
+      month_rows_read: sum(account.d1AnalyticsMonthGroups || [], "rowsRead"),
+      month_rows_written: sum(account.d1AnalyticsMonthGroups || [], "rowsWritten"),
+      storage_bytes: storageAccount ? [...storageByDatabase.values()].reduce((total, db) => total + db.bytes, 0) : null,
+      databases_reported: storageAccount ? storageByDatabase.size : null,
+      storage_latest_at: storageAccount ? [...storageByDatabase.values()].reduce((latest, db) => db.datetime > latest ? db.datetime : latest, "") || null : null,
+    },
+    workers_ai: {
+      neurons: sum(aiGroups, "totalNeurons"),
+      requests: aiGroups.reduce((total, group) => total + (Number(group.count) || 0), 0),
+    },
+  };
+  cached = values;
+  cachedAt = Date.now();
+  return { available: true, cached: false, ...values };
+}

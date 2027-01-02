@@ -2,6 +2,7 @@ import { aiUsage, take } from "./budget.js";
 import { HttpError, json, limit, readBody } from "./http.js";
 import { adminIrons, publicIrons } from "./irons.js";
 import { indexItems, search } from "./search.js";
+import { cloudflareUsage } from "./cloudflare-analytics.js";
 
 const SESSION_SECONDS = 60 * 60 * 12;
 const JOIN_SESSION_SECONDS = 60 * 60 * 8;
@@ -99,7 +100,7 @@ async function handleJoinAdmin(request, env, url) {
   const admin = await requireJoinAdmin(request, env);
   if (url.pathname === "/api/join/usage" && request.method === "GET") {
     const applicationsToday = await env.DB.prepare("SELECT COUNT(*) AS count FROM applications WHERE date(submitted_at) = date('now')").first("count");
-    return json({ ai: await aiUsage(env.DB), applications_today: Number(applicationsToday) || 0 });
+    return json({ ai: await aiUsage(env.DB), applications_today: Number(applicationsToday) || 0, cloudflare: await cloudflareUsage(env) });
   }
   if (url.pathname === "/api/join/admins" && request.method === "GET") {
     const { results } = await env.DB.prepare("SELECT id, username, created_at FROM join_admins ORDER BY id").all();

@@ -4,7 +4,10 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   // 화면이 있는 사이트 주소. 이 주소에서 온 요청만 받습니다.
-  "vars": { "SITE_ORIGIN": "https://luceinaltis.kro.kr" },
+  "vars": {
+    "SITE_ORIGIN": "https://luceinaltis.kro.kr",
+    "CF_ACCOUNT_ID": "f3116cc2bcbc10502696fd9aa44e2553"
+  },
   "d1_databases": [
     { "binding": "DB", "database_name": "altis-parts", "database_id": "f0e2513b-370a-48c0-82f8-14977b3df553" }
   ],

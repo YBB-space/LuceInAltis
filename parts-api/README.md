@@ -2,7 +2,7 @@
 
 `https://luceinaltis.kro.kr/parts/` 화면(`parts/`)이 쓰는 저장과 검색 기능입니다. Cloudflare 무료 플랜의 Worker와 D1, Workers AI로 돌아갑니다.
 
-`https://luceinaltis.kro.kr/join.html`의 부원 지원서는 `/api/applications`로 접수되고, 모집 상태와 지원자 관리는 `/admin.html`에서 처리합니다. 운영자 화면에서는 Workers AI 내부 보호 한도 사용량과 오늘 지원서 수, API별 요청 제한을 볼 수 있습니다. 계정 전체 청구 금액이나 D1 계정 누적 사용량은 Cloudflare 대시보드에서 확인해야 합니다. 지원 관리는 별도의 아이디별 관리자 계정을 사용합니다. 각 계정은 관리자 페이지에서 추가할 수 있고 비밀번호는 PBKDF2 해시로 저장됩니다.
+`https://luceinaltis.kro.kr/join.html`의 부원 지원서는 `/api/applications`로 접수되고, 모집 상태와 지원자 관리는 `/admin.html`에서 처리합니다. 운영자 화면은 Cloudflare GraphQL Analytics에서 계정 전체 Workers 요청/오류/하위 요청/CPU, Workers AI 뉴런/추론 수, D1 오늘 및 이번 달 행 읽기/쓰기, 쿼리 수/응답 바이트/쿼리 시간, D1 저장 공간을 읽습니다. Analytics는 반영이 늦을 수 있고 요금제 청구액을 포함하지 않습니다. 지원 관리는 별도의 아이디별 관리자 계정을 사용합니다. 각 계정은 관리자 페이지에서 추가할 수 있고 비밀번호는 PBKDF2 해시로 저장됩니다.
 
 - 보기와 검색: 누구나 할 수 있습니다.
 - 이용 등록: 누구나 이름과 수량을 남길 수 있습니다. 재고 수량은 바뀌지 않고, 기록은 관리자만 봅니다(최근 1,000개).
@@ -29,6 +29,8 @@ npm run deploy
 ```
 
 로컬 개발은 `test/.dev.vars`에 같은 두 키를 넣으면 됩니다. 이 파일은 저장소에 커밋하지 마세요.
+
+실제 Cloudflare 계정 사용량을 연결하려면 Cloudflare API token에 **Account Analytics:Read**만 허용하고 `CF_ANALYTICS_TOKEN` Worker secret으로 등록합니다. Account ID는 `wrangler.jsonc`의 `CF_ACCOUNT_ID` 변수에 있습니다. Token은 Worker에서만 사용하고 브라우저에는 보내지 않습니다. 이 연결은 Analytics 조회만 가능하며 요금제·청구액은 가져오지 않습니다. 대시보드에 표시된 Workers Free 기준치는 참고값이고 계정 요금제에 따라 실제 제한은 다를 수 있습니다.
 
 ## 로컬에서 실행
 

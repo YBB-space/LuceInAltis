@@ -86,7 +86,7 @@
   <main>
     <p class="kicker">ALTIS · OPERATIONS</p>
     <h1>운영자 관리</h1>
-    <p class="lead">사이트 운영 현황과 부원 모집을 관리합니다. Cloudflare 계정 전체의 청구 금액은 이 화면에서 직접 조회하지 않으며, 현재 적용된 사이트 보호 한도와 사용량을 보여줍니다.</p>
+    <p class="lead">부원 모집과 사이트 운영을 관리합니다. Cloudflare 계정 전체의 실제 사용량은 Analytics에서 불러오고, 청구 금액은 Cloudflare 대시보드에서 확인합니다.</p>
     <section class="panel" id="login-panel" aria-labelledby="login-title">
       <form class="login" id="admin-login">
         <label>관리자 아이디<input name="username" type="text" autocomplete="username" required /></label>
@@ -99,11 +99,15 @@
       <section class="cloudflare-panel" aria-labelledby="cloudflare-heading">
         <div class="cloudflare-heading"><h2 id="cloudflare-heading">Cloudflare · 사용량 보호</h2><a href="https://dash.cloudflare.com/f3116cc2bcbc10502696fd9aa44e2553/workers-and-pages" target="_blank" rel="noopener noreferrer">Cloudflare 대시보드 ↗</a></div>
         <div class="cloudflare-cards">
-          <article class="cloud-card"><small>AI 사용량 · UTC 하루 기준</small><strong id="ai-usage-value">불러오는 중</strong><div class="usage-track" role="progressbar" aria-label="오늘 AI 보호 한도 사용량" aria-valuemin="0" aria-valuemax="9000" aria-valuenow="0"><i id="ai-usage-bar"></i></div><p>사이트 내부 보호 한도 9,000 / 무료 제공량 10,000 뉴런</p></article>
+          <article class="cloud-card"><small>Workers · 계정 전체 / UTC 오늘</small><strong id="cf-workers-requests">연결 대기</strong><p id="cf-workers-errors">요청, 오류, CPU 집계</p><p id="cf-workers-detail">Free 기준 100,000 요청/일</p></article>
+          <article class="cloud-card"><small>Workers AI · 계정 전체 / UTC 오늘</small><strong id="ai-usage-value">연결 대기</strong><div class="usage-track" role="progressbar" aria-label="계정 Workers AI 무료 제공량 사용" aria-valuemin="0" aria-valuemax="10000" aria-valuenow="0"><i id="ai-usage-bar"></i></div><p id="ai-usage-detail">뉴런 및 요청 집계</p></article>
+          <article class="cloud-card"><small>D1 · 계정 전체 / UTC 오늘</small><strong id="cf-d1-read">연결 대기</strong><p id="cf-d1-write">행 읽기와 쓰기 집계</p><p id="cf-d1-detail">쿼리 수 및 응답 데이터 집계</p></article>
+          <article class="cloud-card"><small>D1 저장 공간 · 계정 전체</small><strong id="cf-d1-storage">연결 대기</strong><p id="cf-d1-databases">데이터베이스 크기 합계</p></article>
           <article class="cloud-card"><small>지원서 접수</small><strong id="application-usage-value">불러오는 중</strong><p>IP별 분당 5회로 제한 · 모집 마감 시 접수 차단</p></article>
-          <article class="cloud-card"><small>API 요청 제한</small><strong>로그인 10 · 검색 30</strong><p>각 IP별 분당 기준 · 이용 기록 등록은 분당 30회</p></article>
+          <article class="cloud-card"><small>사이트 API 제한 · IP별/분</small><strong>로그인 10 · 검색 30</strong><p>이용 기록 등록 30회 · 현재 Worker 설정값</p></article>
         </div>
-        <p class="cloud-note">Workers Free 기준 참고: Worker 요청 100,000회/일, D1 읽기 500만 행/일·쓰기 100,000행/일·저장 공간 5GB, Workers AI 무료 제공량 10,000 뉴런/일. 계정 요금제 및 실제 누적량은 Cloudflare 대시보드에서 확인하세요. 이 화면의 사이트 내부 한도는 Cloudflare 계정 전체 청구 한도를 대신하지 않습니다.</p>
+        <p class="cloud-note" id="cloudflare-analytics-status" role="status" aria-live="polite">Cloudflare 계정 분석 연결 상태를 확인하고 있어요.</p>
+        <p class="cloud-note">Free 기준 참고: Workers 100,000 요청/일, D1 500만 행 읽기·100,000행 쓰기/일 및 5GB 저장 공간, Workers AI 10,000 뉴런/일. 이 수치는 계정 전체 합산입니다. Analytics 집계는 늦게 반영될 수 있고, 요금제·청구 금액은 Cloudflare 대시보드에서 확인하세요.</p>
       </section>
       <div class="admin-tools">
         <p class="state" id="recruitment-state">모집 상태 확인 중</p>
@@ -125,6 +129,6 @@
       <div class="records" id="application-records" aria-live="polite"></div>
     </section>
   </main>
-  <script src="admin.js?v=20270102-3"></script>
+  <script src="admin.js?v=20270102-4"></script>
 </body>
 </html>
