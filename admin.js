@@ -41,13 +41,10 @@
     return node;
   }
 
-  // 사람 그림에 등급 숫자를 붙입니다. 권한 이름은 옆에 글로도 있어서 화면 낭독기에는 읽히지 않게 합니다.
-  const roleLevels = { owner: 1, manager: 2, lead: 3 };
-  function roleIcon(role) {
-    const icon = el("span", { className: "role-icon" });
+  function personIcon() {
+    const icon = el("span", { className: "person-icon" });
     icon.setAttribute("aria-hidden", "true");
     icon.innerHTML = '<svg viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="17" cy="13" r="4.2"/><path d="M9.5 25.5c.6-4.2 3.6-6.3 7.5-6.3s6.9 2.1 7.5 6.3"/></svg>';
-    icon.append(el("b", { textContent: roleLevels[role] }));
     return icon;
   }
 
@@ -473,9 +470,8 @@
   function renderAdmins(adminList) {
     accounts.replaceChildren(...adminList.map((item) => {
       const created = item.created_at ? `${utcDate(item.created_at).toLocaleDateString("ko-KR")} 추가` : "";
-      const icon = el("span", {}, roleIcon(item.role));
       const row = el("div", { className: "account-row" },
-        el("div", { className: "person" }, icon, el("div", {}, item.username, el("small", { textContent: [item.current ? `${roleLabels[item.role]} · 현재 로그인한 계정` : "", created].filter(Boolean).join(" · ") }))));
+        el("div", { className: "person" }, personIcon(), el("div", {}, item.username, el("small", { textContent: [item.current ? `${roleLabels[item.role]} · 현재 로그인한 계정` : "", created].filter(Boolean).join(" · ") }))));
       if (!item.current) {
         const remove = el("button", { type: "button", className: "danger", textContent: "삭제" });
         remove.setAttribute("aria-label", `${item.username} 계정 삭제`);
@@ -499,7 +495,6 @@
           try {
             await api(`join/admins/${item.id}`, { method: "PUT", body: JSON.stringify({ role: role.value }) });
             item.role = role.value;
-            icon.replaceChildren(roleIcon(item.role));
             showMessage(accountsMessage, `${item.username} 계정을 ${roleLabels[item.role]} 권한으로 바꿨어요.`);
           } catch (error) {
             role.value = item.role;
@@ -564,8 +559,8 @@
 
   function renderMe(me) {
     $("current-admin").hidden = false;
-    $("current-admin").replaceChildren(roleIcon(me.role), el("div", {}, me.username, el("small", { textContent: roleLabels[me.role] })));
-    $("me-icon").replaceChildren(roleIcon(me.role));
+    $("current-admin").replaceChildren(personIcon(), el("div", {}, me.username, el("small", { textContent: roleLabels[me.role] })));
+    $("me-icon").replaceChildren(personIcon());
     $("me-name").textContent = me.username;
     $("me-role").textContent = `${roleLabels[me.role]} 권한으로 ${roleDetails[me.role]}`;
     $("username-dialog").querySelector("input").defaultValue = me.username;
