@@ -23,22 +23,23 @@
   <style>
     body { margin: 0; }
     [hidden] { display: none !important; }
-    .apply-page { position: relative; isolation: isolate; }
-    .apply-page::before { content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: clamp(360px, 48vw, 620px); background: linear-gradient(90deg, rgba(11, 13, 13, .82), rgba(11, 13, 13, .38)), url("assets/images/altis_fam_img.png") center 56% / max(104%, 1000px) auto no-repeat; filter: saturate(.85) brightness(.8); mask-image: linear-gradient(#000 25%, transparent); }
-    .apply { width: 100%; max-width: 980px; margin-inline: auto; padding: clamp(72px, 11vw, 150px) var(--ds-gutter) clamp(72px, 9vw, 120px); word-break: keep-all; }
-    .apply h1 { margin: 0; font-size: clamp(32px, 4.4vw, 46px); line-height: 1.2; }
+    .apply-hero { display: flex; align-items: center; min-height: clamp(340px, 56svh, 600px); border-bottom: 1px solid var(--ds-line); background: linear-gradient(rgba(5, 6, 7, .74), rgba(5, 6, 7, .74)), url("assets/images/altis_fam_img.png") center 51% / max(104%, 1000px) auto no-repeat; }
+    .apply-hero > div, .apply { width: 100%; max-width: 980px; margin-inline: auto; padding-inline: var(--ds-gutter); word-break: keep-all; }
+    .apply-hero h1 { margin: 0; font-size: clamp(38px, 5.6vw, 68px); font-weight: 500; line-height: 1.15; letter-spacing: -.045em; }
+    .apply-hero p { margin: 18px 0 0; color: var(--ds-text); font-size: 16px; line-height: 1.8; }
+    .apply { padding-block: clamp(32px, 4vw, 52px) clamp(72px, 9vw, 120px); }
     .apply p { margin: 0; }
-    .apply-lead { margin-top: 14px !important; color: var(--ds-body); font-size: 15px; }
-    .notice { display: grid; justify-items: start; gap: 10px; margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--ds-line); color: var(--ds-body); font-size: 15px; }
+    .apply-lead { color: var(--ds-body); font-size: 15px; }
+    .notice { display: grid; justify-items: start; gap: 10px; padding-block: 24px; color: var(--ds-body); font-size: 15px; }
     .notice h2 { margin: 0; color: var(--ds-text); font-size: 22px; line-height: 1.4; outline: none; }
     .notice .btn { margin-top: 12px; }
 
     .done { position: relative; display: grid; place-items: center; min-height: max(680px, calc(100svh - 82px)); padding: 32px var(--ds-gutter) 120px; overflow: hidden; }
-    .done canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: appear-in .8s both; }
+    .done .stars { position: absolute; inset: 0; width: 100%; height: 100%; animation: appear-in .8s both; }
     .done-copy { position: relative; display: grid; justify-items: center; gap: 14px; text-align: center; word-break: keep-all; }
-    .flight { position: absolute; inset: 0; pointer-events: none; animation: lift 2.3s .1s cubic-bezier(.4, .2, .7, .8) both; }
-    .ship { display: block; width: 40px; height: 250px; margin-inline: auto; overflow: visible; fill: var(--ds-text); }
-    .ship-flame { transform-origin: 20px 181px; animation: burn .16s ease-in-out infinite alternate; }
+    /* 로켓은 join-stars.js가 그리고, 올라가는 움직임만 여기서 맡습니다. --h는 로켓 몸체 높이이고 불꽃이 그 아래로 이어집니다. */
+    .flight { --h: clamp(400px, 68svh, 620px); position: absolute; top: 0; left: 50%; width: calc(var(--h) * .54); height: calc(var(--h) * 1.96); visibility: hidden; pointer-events: none; }
+    .flight.go { animation: lift 2.9s cubic-bezier(.3, .16, .7, .8) both; }
     .horizon { position: absolute; top: calc(100% - 92px); left: 50%; width: max(1500px, 170vw); aspect-ratio: 1; border-top: 1.5px solid rgba(240, 239, 234, .5); border-radius: 50%; background: #101414; box-shadow: 0 -14px 60px rgba(200, 212, 214, .1); transform: translateX(-50%); animation: sink 2.1s cubic-bezier(.3, .55, .15, 1) both; }
     .done h1 { margin: 0; font-size: clamp(28px, 3.6vw, 38px); line-height: 1.35; outline: none; }
     .done p { margin: 0; color: var(--ds-body); font-size: 16px; line-height: 1.85; }
@@ -49,17 +50,16 @@
     .done p a { color: var(--ds-text); text-underline-offset: 3px; }
     .done .btn { margin-top: 14px; }
     .done strong { color: var(--ds-text); font-weight: 500; overflow-wrap: anywhere; }
-    .done-copy > * { animation: appear .8s 2.1s cubic-bezier(.2, .7, .3, 1) both; }
-    .done-copy > h1 { animation-delay: 1.85s; }
-    @keyframes lift { from { transform: translateY(100%); } 99% { visibility: visible; } to { transform: translateY(-270px); visibility: hidden; } }
+    .done-copy > * { animation: appear .8s 2.65s cubic-bezier(.2, .7, .3, 1) both; }
+    .done-copy > h1 { animation-delay: 2.4s; }
+    @keyframes lift { from { visibility: visible; transform: translate(-50%, calc(100svh - 90px)); } to { visibility: hidden; transform: translate(-50%, -100%); } }
     @keyframes sink { from { transform: translate(-50%, -150px); } }
-    @keyframes burn { from { transform: scaleY(.78); opacity: .85; } }
     @keyframes appear-in { from { opacity: 0; } }
     @keyframes appear { from { opacity: 0; transform: translateY(14px); } }
-    @media (prefers-reduced-motion: reduce) { .done :is(canvas, .horizon), .done-copy > * { animation: none; } .flight { display: none; } }
+    @media (prefers-reduced-motion: reduce) { .done :is(.stars, .horizon), .done-copy > * { animation: none; } .flight { display: none; } }
 
     .apply fieldset { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px 40px; min-width: 0; margin: 0; padding: 40px 0; border: 0; border-top: 1px solid var(--ds-line); }
-    .apply form { margin-top: 44px; }
+    .apply form { margin-top: 28px; }
     .apply fieldset > h2 { margin: 0; font-size: 19px; line-height: 1.5; }
     .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 20px; }
     .field { display: grid; align-content: start; gap: 8px; min-width: 0; }
@@ -158,8 +158,13 @@
 
   <main>
   <div class="apply-page">
+  <section class="apply-hero">
+    <div>
+      <h1>지원서 작성</h1>
+      <p>전공이나 관련 경험이 없어도 지원할 수 있습니다.</p>
+    </div>
+  </section>
   <div class="apply">
-    <h1>지원서 작성</h1>
 
     <section class="notice" id="apply-notice" aria-live="polite">
       <h2 id="notice-title" tabindex="-1">모집 상태를 확인하고 있어요</h2>
@@ -170,7 +175,7 @@
     </section>
 
     <div id="apply-body" hidden>
-      <p class="apply-lead">모든 항목을 작성해 주세요. 전공이나 관련 경험이 없어도 지원할 수 있습니다.</p>
+      <p class="apply-lead">모든 항목을 작성해 주세요.</p>
       <form id="application-form" novalidate>
         <fieldset>
           <h2>기본 정보</h2>
@@ -258,15 +263,9 @@
   </div>
 
     <section class="done" id="apply-done" hidden>
-      <canvas aria-hidden="true"></canvas>
+      <canvas class="stars" aria-hidden="true"></canvas>
       <div class="horizon" aria-hidden="true"></div>
-      <div class="flight" aria-hidden="true">
-        <svg class="ship" viewBox="0 0 40 250">
-          <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e98a63" /><stop offset="1" stop-color="#e98a63" stop-opacity="0" /></linearGradient>
-          <path class="ship-flame" fill="url(#flame)" d="M16 181h8c0 20-1.5 42-4 62-2.5-20-4-42-4-62Z" />
-          <path d="M20 0c3.5 7 5 15 5 25h-10c0-10 1.5-18 5-25ZM15 27h10v55l10 10v12l-10-7v3h-10v-3l-10 7v-12l10-10ZM15 102h10v52l12 10v13h-12v2h-10v-2h-12v-13l12-10Z" />
-        </svg>
-      </div>
+      <canvas class="flight" aria-hidden="true"></canvas>
       <div class="done-copy">
         <h1 id="done-title" tabindex="-1">지원해 주셔서 감사합니다</h1>
         <p class="done-wish">알티스와 함께 높은 곳에서 밝게 빛날 여정을 만들어 가길 바랍니다.</p>
@@ -293,8 +292,8 @@
     </div>
   </footer>
 
-  <script src="join-stars.js?v=20270103-1"></script>
-  <script src="join-application.js?v=20270103-5"></script>
+  <script src="join-stars.js?v=20270103-2"></script>
+  <script src="join-application.js?v=20270103-6"></script>
   <script src="common-layout.js?v=20261025-vehicles1"></script>
 </body>
 </html>

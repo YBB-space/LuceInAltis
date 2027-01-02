@@ -53,3 +53,62 @@ window.altisStars = (canvas) => {
   new ResizeObserver(() => { if (canvas.clientWidth !== W || canvas.clientHeight !== H) resize(); }).observe(canvas);
   if (!still) requestAnimationFrame(frame);
 };
+
+// 완료 화면에서 올라가는 로켓입니다. PIONEER-I 조립 모델을 미리 렌더링한 사진 48장을 넘겨 천천히 도는 모습을 그리고, 불꽃 16장을 반복합니다.
+window.altisRocket = (() => {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const FLIGHT = 2900;
+  let images;
+
+  // 지원서를 쓰는 동안 미리 받아 둡니다.
+  function load() {
+    if (still) return;
+    images ||= Promise.all(["rocket", "plume"].map(async (name) => {
+      const image = new Image();
+      image.src = `assets/images/join-${name}.webp?v=1`;
+      await image.decode();
+      return image;
+    }));
+    images.catch(() => {});
+  }
+
+  async function fly(canvas) {
+    if (still) return;
+    load();
+    // 그림을 못 받으면 로켓 없이 감사 인사만 보여 줍니다.
+    const loaded = await Promise.race([images.catch(() => null), new Promise((done) => setTimeout(done, 1200))]);
+    if (!loaded) return;
+    const [rocket, plume] = loaded;
+    const g = canvas.getContext("2d");
+    const scale = canvas.clientWidth * Math.min(devicePixelRatio || 1, 2) / 540;
+    canvas.width = 540 * scale;
+    canvas.height = 1960 * scale;
+    g.setTransform(scale, 0, 0, scale, 270 * scale, 0);
+    const cell = (image, index, columns, rows, y) => {
+      const w = image.width / columns;
+      const h = image.height / rows;
+      g.drawImage(image, index % columns * w, Math.floor(index / columns) * h, w, h, -120, y, 240, 1000);
+    };
+
+    function frame(now) {
+      const t = now - begin;
+      if (t > FLIGHT) return;
+      const flicker = 0.9 + 0.1 * Math.sin(t / 23) * Math.sin(t / 61);
+      g.clearRect(-270, 0, 540, 1960);
+      g.globalCompositeOperation = "source-over";
+      const glow = g.createRadialGradient(0, 1000, 0, 0, 1000, 265);
+      for (const [stop, light] of [[0, 0.4], [0.25, 0.17], [0.55, 0.05], [1, 0]]) glow.addColorStop(stop, `rgba(255, 150, 70, ${light * flicker})`);
+      g.fillStyle = glow;
+      g.fillRect(-270, 735, 540, 530);
+      cell(rocket, Math.min(47, Math.floor(t / FLIGHT * 48)), 12, 4, 0);
+      g.globalCompositeOperation = "lighter";
+      cell(plume, Math.floor(t / 38) % 16, 8, 2, 958);
+      requestAnimationFrame(frame);
+    }
+    const begin = performance.now();
+    canvas.classList.add("go");
+    requestAnimationFrame(frame);
+  }
+
+  return { load, fly };
+})();
