@@ -43,9 +43,9 @@ async function isLoggedIn(request, password) {
   return sameText(match[2], await sign(password, `session:${match[1]}`));
 }
 
-function randomSalt() {
-  return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
+const toHex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+const randomHex = (size) => toHex(crypto.getRandomValues(new Uint8Array(size)));
+const randomSalt = () => randomHex(16);
 
 async function hashJoinPassword(password, salt) {
   const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
@@ -125,6 +125,70 @@ function roleAllows(role, method, path) {
   return /^\/api\/(applications|recruitment|join\/sponsors|join\/site-info)(\/|$)/.test(path);
 }
 
+// 초대한 사람이 지금도 최고 관리자이고 기한이 남은 초대만 쓸 수 있습니다.
+const VALID_INVITE = `FROM admin_invites AS invite JOIN join_admins AS inviter ON inviter.id = invite.inviter_id AND inviter.role = 'owner'
+  WHERE invite.token_hash = ? AND invite.expires_at > CURRENT_TIMESTAMP`;
+const INVITE_EXPIRES = "datetime('now', '+7 days')";
+const inviteHash = async (token) => toHex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(String(token ?? "")))));
+
+async function handleInvite(request, env, url) {
+  await limit(env.LOGIN_LIMIT, request);
+  const body = await readBody(request);
+  const tokenHash = await inviteHash(body.token);
+  const invite = await env.DB.prepare(`SELECT invite.username, invite.role, inviter.username AS inviter ${VALID_INVITE}`).bind(tokenHash).first();
+  if (!invite) throw new HttpError(410, "이 초대 링크는 쓸 수 없어요. 이미 가입했거나, 7일이 지났거나, 취소된 링크예요.");
+  if (url.pathname === "/api/invite") return json(invite);
+
+  const password = parseJoinPassword(body.password);
+  const salt = randomSalt();
+  const hash = await hashJoinPassword(password, salt);
+  // 가입과 초대 삭제를 한 번에 처리해서 같은 링크로 두 번 가입할 수 없습니다.
+  const [created] = await uniqueUsername(env.DB.batch([
+    env.DB.prepare(`INSERT INTO join_admins (username, password_salt, password_hash, role)
+      SELECT invite.username, ?, ?, invite.role ${VALID_INVITE} RETURNING id, username, role`).bind(salt, hash, tokenHash),
+    env.DB.prepare("DELETE FROM admin_invites WHERE token_hash = ?").bind(tokenHash),
+  ]));
+  const admin = created.results[0];
+  if (!admin) throw new HttpError(410, "이 초대 링크는 이미 쓰였어요.");
+  await writeLog(env, admin, "계정", `초대 링크로 가입 (초대한 사람: ${invite.inviter})`);
+  return json({ token: await joinToken(admin.id, hash) }, 201);
+}
+
+// 링크는 만들 때 한 번만 알려 줍니다. 잃어버리면 새로 만들고, 그러면 전 링크는 쓸 수 없습니다.
+async function adminInvites(request, env, id, admin, log) {
+  if (request.method === "GET" && !id) {
+    const { results } = await env.DB.prepare("SELECT id, username, role, expires_at, expires_at <= CURRENT_TIMESTAMP AS expired FROM admin_invites ORDER BY id").all();
+    return json(results);
+  }
+  if (request.method === "POST" && !id) {
+    const body = await readBody(request);
+    const username = parseJoinUsername(body.username);
+    const role = parseJoinRole(body.role);
+    if (await env.DB.prepare("SELECT 1 FROM join_admins WHERE username = ?").bind(username).first()) throw new HttpError(409, "이미 사용 중인 관리자 아이디예요.");
+    if (await env.DB.prepare("SELECT 1 FROM admin_invites WHERE username = ?").bind(username).first()) throw new HttpError(409, "이미 초대한 아이디예요. 목록에서 새 링크를 만들어 주세요.");
+    const token = randomHex(32);
+    await uniqueUsername(env.DB.prepare(`INSERT INTO admin_invites (username, role, inviter_id, token_hash, expires_at) VALUES (?, ?, ?, ?, ${INVITE_EXPIRES})`)
+      .bind(username, role, admin.id, await inviteHash(token)).run());
+    await log("계정", `${username} 초대 (${ROLE_NAMES[role]})`);
+    return json({ username, token }, 201);
+  }
+  if (request.method === "PUT" && id) {
+    const token = randomHex(32);
+    const invite = await env.DB.prepare(`UPDATE admin_invites SET token_hash = ?, inviter_id = ?, expires_at = ${INVITE_EXPIRES} WHERE id = ? RETURNING username`)
+      .bind(await inviteHash(token), admin.id, id).first();
+    if (!invite) throw new HttpError(404, "이미 가입했거나 취소한 초대예요.");
+    await log("계정", `${invite.username} 초대 링크를 새로 만듦`);
+    return json({ username: invite.username, token });
+  }
+  if (request.method === "DELETE" && id) {
+    const invite = await env.DB.prepare("DELETE FROM admin_invites WHERE id = ? RETURNING username").bind(id).first();
+    if (!invite) throw new HttpError(404, "이미 가입했거나 취소한 초대예요.");
+    await log("계정", `${invite.username} 초대 취소`);
+    return json({ ok: true });
+  }
+  throw new HttpError(405, "할 수 없는 요청이에요.");
+}
+
 async function handleJoinAdmin(request, env, url) {
   if (url.pathname === "/api/join/login" && request.method === "POST") {
     await limit(env.LOGIN_LIMIT, request);
@@ -187,6 +251,8 @@ async function handleJoinAdmin(request, env, url) {
     await log("계정", `${username} 추가 (${ROLE_NAMES[role]})`);
     return json(created, 201);
   }
+  const invites = /^\/api\/join\/invites(?:\/(\d+))?$/.exec(url.pathname);
+  if (invites) return adminInvites(request, env, Number(invites[1]) || 0, admin, log);
   const account = /^\/api\/join\/admins\/(\d+)$/.exec(url.pathname);
   if (account && request.method === "PUT") {
     const id = Number(account[1]);
@@ -367,6 +433,7 @@ async function handleApi(request, env, ctx, url) {
     return addUseLog(request, env);
   }
 
+  if (/^\/api\/invite(\/accept)?$/.test(url.pathname) && request.method === "POST") return handleInvite(request, env, url);
   if (url.pathname === "/api/site-info" && request.method === "GET") return json(await readSiteInfo(env));
   const sponsors = await publicSponsors(request, env, url);
   if (sponsors) return sponsors;

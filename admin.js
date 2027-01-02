@@ -508,6 +508,89 @@
     }));
   }
 
+  /* 초대 */
+  function showInviteLink({ username, token }) {
+    $("link-title").textContent = `${username} 님 초대 링크`;
+    $("invite-link").value = `${location.origin}${location.pathname}#invite=${token}`;
+    showMessage($("link-message"), "");
+    $("link-dialog").showModal();
+  }
+
+  function renderInvites(invites) {
+    $("invites").hidden = !invites.length;
+    $("admin-invites").replaceChildren(...invites.map((invite) => {
+      const run = (button, work) => async () => {
+        button.disabled = true;
+        try {
+          await work();
+          renderInvites(await api("join/invites"));
+        } catch (error) {
+          showMessage(accountsMessage, error.message, true);
+          button.disabled = false;
+        }
+      };
+      const renew = el("button", { type: "button", textContent: "새 링크" });
+      renew.setAttribute("aria-label", `${invite.username} 님 새 초대 링크 만들기`);
+      renew.addEventListener("click", run(renew, async () => showInviteLink(await api(`join/invites/${invite.id}`, { method: "PUT" }))));
+      const cancel = el("button", { type: "button", className: "danger", textContent: "초대 취소" });
+      cancel.setAttribute("aria-label", `${invite.username} 님 초대 취소`);
+      cancel.addEventListener("click", run(cancel, async () => {
+        await api(`join/invites/${invite.id}`, { method: "DELETE" });
+        showMessage(accountsMessage, `${invite.username} 님 초대를 취소했어요. 보낸 링크는 이제 쓸 수 없어요.`);
+      }));
+      const until = utcDate(invite.expires_at).toLocaleDateString("ko-KR", { month: "long", day: "numeric" });
+      return el("div", { className: "account-row" },
+        el("div", { className: "person" }, personIcon(), el("div", {}, invite.username, el("small", { textContent: `${roleLabels[invite.role]} · ${invite.expired ? "링크 기한이 지났어요" : `${until}까지 가입 가능`}` }))),
+        el("div", { className: "account-tools" }, renew, cancel));
+    }));
+  }
+
+  // 초대 링크로 들어오면 로그인 화면 대신 환영 화면을 보여 줍니다. 토큰은 #뒤에 있어서 서버 접속 기록에 남지 않습니다.
+  async function showInvite(token) {
+    const form = $("invite-form");
+    loginPanel.hidden = true;
+    $("invite-panel").hidden = false;
+    try {
+      const invite = await api("invite", { method: "POST", body: JSON.stringify({ token }) });
+      $("invite-title").textContent = `${invite.username} 님, 환영합니다!`;
+      $("invite-from").textContent = `${invite.inviter} 님께서 ALTIS 운영자 페이지에 초대하셨습니다.`;
+      $("invite-role").textContent = `${roleLabels[invite.role]} 권한으로 ${roleDetails[invite.role]}`;
+      form.elements.username.value = invite.username;
+      $("invite-start").hidden = false;
+    } catch (error) {
+      $("invite-title").textContent = "초대를 열 수 없어요";
+      $("invite-from").textContent = error.message;
+      return;
+    }
+    $("invite-start").addEventListener("click", () => {
+      $("invite-start").hidden = true;
+      form.hidden = false;
+      form.elements.password.focus();
+    });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const message = $("invite-message");
+      const button = form.querySelector("button");
+      const password = form.elements.password.value;
+      if (password !== form.elements.again.value) return showMessage(message, "비밀번호 두 칸이 서로 달라요.", true);
+      button.disabled = true;
+      showMessage(message, "가입하고 있어요.");
+      try {
+        const result = await api("invite/accept", { method: "POST", body: JSON.stringify({ token, password }) });
+        sessionStorage.setItem(TOKEN_KEY, result.token);
+        history.replaceState(null, "", location.pathname);
+        form.reset();
+        $("invite-panel").hidden = true;
+        loginPanel.hidden = false;
+        await showAdmin();
+      } catch (error) {
+        showMessage(message, error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   /* 변경 로그 */
   function logRow(log) {
     const date = utcDate(log.created_at);
@@ -552,7 +635,7 @@
         load("join/mail", renderMail, mailMessage),
         load("join/usage", renderUsage, usageMessage),
       ] : []),
-      ...(owner ? [load("join/admins", renderAdmins, accountsMessage), loadLogs()] : []),
+      ...(owner ? [load("join/admins", renderAdmins, accountsMessage), load("join/invites", renderInvites, accountsMessage), loadLogs()] : []),
     ]);
     for (const button of buttons) button.disabled = false;
   }
@@ -629,6 +712,22 @@
     showMessage(accountsMessage, `${created.username} 계정을 ${roleLabels[created.role]} 권한으로 추가했어요.`);
   });
 
+  onDialogSubmit("invite-dialog", "링크를 만들고 있어요.", async (values) => {
+    const invite = await api("join/invites", { method: "POST", body: JSON.stringify(values) });
+    await load("join/invites", renderInvites, accountsMessage);
+    showInviteLink(invite);
+  });
+  $("invite-link").addEventListener("focus", (event) => event.currentTarget.select());
+  $("link-copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("invite-link").value);
+      showMessage($("link-message"), "복사했어요. 카카오톡이나 문자로 보내 주세요.");
+    } catch {
+      $("invite-link").focus();
+      showMessage($("link-message"), "자동으로 복사하지 못했어요. 선택된 링크를 직접 복사해 주세요.", true);
+    }
+  });
+
   onDialogSubmit("username-dialog", "저장하고 있어요.", async (values) => {
     const me = await api("join/me", { method: "PUT", body: JSON.stringify(values) });
     renderMe(me);
@@ -659,13 +758,13 @@
     if (!adminPanel.hidden) api("join/me/welcome", { method: "PUT" }).catch(() => {});
   });
 
-  const roleSelect = $("account-dialog").querySelector("select");
-  const describeRole = () => { $("account-role-note").textContent = roleDetails[roleSelect.value]; };
-  roleSelect.addEventListener("change", describeRole);
+  const describeRole = (select) => { select.form.querySelector("[data-role-note]").textContent = roleDetails[select.value]; };
+  const roleSelects = [$("account-dialog"), $("invite-dialog")].map((dialog) => dialog.querySelector("select"));
+  for (const select of roleSelects) select.addEventListener("change", () => describeRole(select));
 
   for (const button of document.querySelectorAll("[data-dialog]")) button.addEventListener("click", () => {
     openDialog($(button.dataset.dialog));
-    describeRole();
+    roleSelects.forEach(describeRole);
   });
   $("logs-more").addEventListener("click", async (event) => {
     const button = event.currentTarget;
@@ -718,7 +817,9 @@
   });
   for (const button of document.querySelectorAll("[data-refresh]")) button.addEventListener("click", loadAll);
   $("admin-logout").addEventListener("click", () => showLogin("로그아웃했어요."));
-  addEventListener("hashchange", () => showView(true));
+  const inviteToken = () => /^#invite=([0-9a-f]{64})$/.exec(location.hash)?.[1];
+  addEventListener("hashchange", () => inviteToken() ? location.reload() : showView(true));
 
-  if (sessionStorage.getItem(TOKEN_KEY)) showAdmin();
+  if (inviteToken()) showInvite(inviteToken());
+  else if (sessionStorage.getItem(TOKEN_KEY)) showAdmin();
 })();
