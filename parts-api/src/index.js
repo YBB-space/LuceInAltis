@@ -6,7 +6,8 @@ import { cloudflareUsage } from "./cloudflare-analytics.js";
 
 const SESSION_SECONDS = 60 * 60 * 12;
 const JOIN_SESSION_SECONDS = 60 * 60 * 8;
-const JOIN_PASSWORD_ITERATIONS = 120_000;
+// Cloudflare Workers는 PBKDF2 반복을 100,000회까지만 허용합니다. 넘기면 로그인이 500 오류로 실패합니다.
+const JOIN_PASSWORD_ITERATIONS = 100_000;
 const MIN_PASSWORD = 8;
 const MAX_LOGS_A_DAY = 500;
 const FIELDS = { location: 40, slot: 40, type: 40, name: 120, size: 60, value: 60, tags: 200, note: 300, keeper: 60 };
