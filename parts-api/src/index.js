@@ -111,8 +111,7 @@ async function handleJoinAdmin(request, env, url) {
   const viewing = url.pathname === "/api/applications" && request.method === "GET";
   if (admin.role !== "owner" && !viewing) throw new HttpError(403, "최고 관리자만 할 수 있어요.");
   if (url.pathname === "/api/join/usage" && request.method === "GET") {
-    const applicationsToday = await env.DB.prepare("SELECT COUNT(*) AS count FROM applications WHERE date(submitted_at) = date('now')").first("count");
-    return json({ ai: await aiUsage(env.DB), applications_today: Number(applicationsToday) || 0, cloudflare: await cloudflareUsage(env) });
+    return json({ ai: await aiUsage(env.DB), cloudflare: await cloudflareUsage(env) });
   }
   if (url.pathname === "/api/join/mail") return adminMail(request, env);
   const sponsors = await adminSponsors(request, env, url);

@@ -18,7 +18,7 @@
   const accounts = $("admin-accounts");
   const toggleRecruitment = $("toggle-recruitment");
   const roleLabels = { owner: "최고 관리자", lead: "팀장" };
-  const VIEWS = ["applications", "mail", "sponsors", "usage", "accounts"];
+  const VIEWS = ["applications", "sponsors", "site"];
   const genderLabels = { male: "남성", female: "여성", undisclosed: "응답하지 않음" };
   const militaryLabels = { completed: "복무 완료", not_served: "미복무 / 입영 예정", serving: "복무 중", exempt: "면제", prefer_not_to_say: "응답하지 않음" };
   const trackLabels = { avionics: "에비오닉스", airframe: "동체", mission: "미션" };
@@ -75,7 +75,11 @@
   /* 메뉴 */
   function showView(moveFocus = false) {
     const views = owner ? VIEWS : VIEWS.slice(0, 1);
-    const current = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : VIEWS[0];
+    const hash = location.hash.slice(1);
+    // #mail처럼 사이트 관리 안의 한 부분을 가리키는 주소면 그 자리로 내려갑니다.
+    const part = owner && ["usage", "mail", "accounts"].includes(hash) ? hash : "";
+    const target = part ? "site" : hash;
+    const current = views.includes(target) ? target : VIEWS[0];
     for (const view of VIEWS) $(`view-${view}`).hidden = view !== current;
     for (const link of document.querySelectorAll(".menu a")) {
       if (link.hash === `#${current}`) link.setAttribute("aria-current", "page");
@@ -85,6 +89,7 @@
       scrollTo(0, 0);
       $(`${current}-heading`).focus({ preventScroll: true });
     }
+    if (part && !adminPanel.hidden) $(part).scrollIntoView();
   }
 
   /* 지원서 */
@@ -270,52 +275,123 @@
   }
 
   /* 사용량 */
-  function usageRow(label, value, { used, max, unit = "", details = [] } = {}) {
-    const dd = el("dd", {}, el("strong", { textContent: value }));
-    if (max) {
-      const percent = (used / max) * 100;
-      dd.append(el("small", { textContent: `무료 기준 ${max.toLocaleString("ko-KR")}${unit}의 ${percent > 0 && percent < 0.1 ? "0.1% 미만" : `${Number(percent.toFixed(1))}%`}` }));
-      const bar = el("i");
-      bar.style.width = `${Math.min(100, percent)}%`;
-      const meter = el("div", { className: "meter" }, bar);
-      meter.dataset.high = String(percent >= 80);
-      meter.setAttribute("aria-hidden", "true");
-      dd.append(meter);
+  const fileSize = (bytes) => bytes >= 1024 ** 3 ? `${(bytes / 1024 ** 3).toFixed(2)} GB` : bytes >= 1024 ** 2 ? `${(bytes / 1024 ** 2).toFixed(1)} MB` : `${format(bytes / 1024)} KB`;
+  // 하루 무료 한도와 견줘 보는 항목입니다. 저장 공간만 하루가 아니라 전체 한도입니다.
+  const METRICS = [
+    { key: "requests", label: "서버 요청", limit: 100000, limitText: "100,000회", text: (n) => `${format(n)}회`, now: (c) => c.workers.requests },
+    { key: "rows_read", label: "데이터베이스 읽기", limit: 5000000, limitText: "5,000,000행", text: (n) => `${format(n)}행`, now: (c) => c.d1.rows_read },
+    { key: "rows_written", label: "데이터베이스 쓰기", limit: 100000, limitText: "100,000행", text: (n) => `${format(n)}행`, now: (c) => c.d1.rows_written },
+    { key: "neurons", label: "AI 검색", limit: 10000, limitText: "10,000뉴런", text: (n) => `${format(n)}뉴런`, now: (c) => c.workers_ai.neurons },
+    { key: "storage_bytes", label: "데이터베이스 저장 공간", limit: 5 * 1024 ** 3, limitText: "5 GB", total: true, text: fileSize, now: (c) => c.d1.storage_bytes ?? 0 },
+  ];
+  const shortDay = (day) => `${Number(day.slice(5, 7))}/${Number(day.slice(8))}`;
+
+  // 눈금 맨 위 값을 1, 2, 5로 시작하는 깔끔한 수로 올립니다.
+  function niceMax(value, bytes) {
+    const unit = bytes ? 1024 ** Math.floor(Math.log(Math.max(value, 1024)) / Math.log(1024)) : 1;
+    const scaled = Math.max(value / unit, bytes ? 1 : 4);
+    const power = 10 ** Math.floor(Math.log10(scaled));
+    return [1, 2, 4, 5, 10].find((step) => step * power >= scaled) * power * unit;
+  }
+  const tickText = (value, metric) => !value ? "0" : metric.key === "storage_bytes" ? fileSize(value).replace(/\.0+ /, " ") : value >= 10000 ? `${Number((value / 10000).toFixed(1))}만` : format(value);
+
+  function plot(metric, daily) {
+    const values = daily.map((item) => item[metric.key]);
+    const top = niceMax(Math.max(...values), metric.key === "storage_bytes");
+    const peak = values.indexOf(Math.max(...values));
+    const node = el("div", { className: "plot", tabIndex: 0 });
+    node.setAttribute("role", "img");
+    node.setAttribute("aria-label", `최근 14일 ${metric.label}. 가장 많은 날은 ${shortDay(daily[peak].day)}, ${metric.text(values[peak])}. 좌우 화살표로 하루씩 볼 수 있어요.`);
+    for (const share of [1, 0.5, 0]) {
+      const y = `${(1 - share) * 100}%`;
+      const tick = el("span", { className: "tick", textContent: tickText(top * share, metric) });
+      tick.style.top = y;
+      node.append(tick);
+      if (share) {
+        const line = el("span", { className: "grid-line" });
+        line.style.top = y;
+        node.append(line);
+      }
     }
-    dd.append(...details.map((text) => el("p", { textContent: text })));
-    return el("div", {}, el("dt", { textContent: label }), dd);
+    const tip = el("div", { className: "tip", hidden: true });
+    const columns = daily.map((item, index) => {
+      const bar = el("i");
+      bar.style.height = values[index] ? `max(2px, ${(values[index] / top) * 100}%)` : "0";
+      const column = el("div", { className: "column" }, bar);
+      if (index === daily.length - 1) column.classList.add("today");
+      if (index % 4 === 1 || index === daily.length - 1) column.append(el("span", { textContent: index === daily.length - 1 ? "오늘" : shortDay(item.day) }));
+      column.addEventListener("pointerenter", () => show(index));
+      return column;
+    });
+    let active = -1;
+    function show(index) {
+      active = index;
+      columns.forEach((column, i) => column.classList.toggle("on", i === index));
+      tip.hidden = index < 0;
+      if (index < 0) return;
+      tip.replaceChildren(el("strong", { textContent: metric.text(values[index]) }), shortDay(daily[index].day));
+      tip.style.left = `${Math.min(92, Math.max(6, ((index + 0.5) / daily.length) * 100))}%`;
+    }
+    node.addEventListener("pointerleave", () => show(-1));
+    node.addEventListener("focus", () => { if (active < 0) show(daily.length - 1); });
+    node.addEventListener("blur", () => show(-1));
+    node.addEventListener("keydown", (event) => {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+      if (!step) return;
+      event.preventDefault();
+      show(Math.min(daily.length - 1, Math.max(0, active + step)));
+    });
+    node.append(...columns, tip);
+    return node;
+  }
+
+  function usageCard(metric, account) {
+    const used = metric.now(account);
+    const percent = (used / metric.limit) * 100;
+    const bar = el("i");
+    bar.style.width = used ? `max(2px, ${Math.min(100, percent)}%)` : "0";
+    const meter = el("div", { className: "meter" }, bar);
+    meter.dataset.high = String(percent >= 80);
+    meter.setAttribute("aria-hidden", "true");
+    const share = percent > 0 && percent < 0.1 ? "0.1% 미만" : `${Number(percent.toFixed(1))}%`;
+    return el("article", { className: `chart-card${metric.key === "requests" ? " main" : ""}` },
+      el("h3", { textContent: metric.total ? metric.label : `오늘 ${metric.label}` }),
+      el("p", { className: "value", textContent: metric.text(used) }),
+      el("p", { className: "share", textContent: `무료 한도 ${metric.limitText}의 ${share}` }),
+      meter,
+      ...(account.daily ? [plot(metric, account.daily)] : []));
   }
 
   function renderUsage(usage) {
-    $("site-usage").replaceChildren(
-      usageRow("오늘 접수된 지원서", `${format(usage.applications_today)}건`, { details: ["UTC 기준으로 세므로 한국 시간 오전 9시에 0건으로 돌아가요."] }),
-      usageRow("AI 검색 하루 예산", `${format(usage.ai.used)} / ${format(usage.ai.max)} 뉴런`, { details: ["부품 검색에 쓰며, 예산을 넘으면 글자가 같은 것만 찾아요."] }),
-      usageRow("분당 요청 제한", "로그인 10회 · 검색 30회", { details: ["같은 IP 기준이에요. 이용 기록 등록은 30회, 지원서 접수는 5회까지 받아요."] }));
-
     const account = usage.cloudflare;
     const connected = !!account?.available;
-    $("cloudflare-notice").hidden = connected;
-    $("cloudflare-usage").hidden = !connected;
-    $("cloudflare-note").hidden = !connected;
+    $("usage-notice").hidden = connected;
+    for (const id of ["usage-charts", "usage-more", "usage-note"]) $(id).hidden = !connected;
     if (!connected) {
-      $("cloudflare-notice").replaceChildren(...(account?.reason === "analytics_token_missing"
-        ? [el("h2", { textContent: "아직 연결되지 않았어요" }),
-          el("p", {}, "Cloudflare에서 Account Analytics 읽기 권한만 있는 API 토큰을 만들고, altis-parts Worker에 ", el("code", { textContent: "CF_ANALYTICS_TOKEN" }), " Secret으로 등록하면 요청 수와 저장 공간이 여기에 표시돼요.")]
-        : [el("h2", { textContent: "사용량을 불러오지 못했어요" }),
+      $("usage-notice").replaceChildren(...(account?.reason === "analytics_token_missing"
+        ? [el("h3", { textContent: "아직 연결되지 않았어요" }),
+          el("p", {}, "Cloudflare에서 Account Analytics 읽기 권한만 있는 API 토큰을 만들고, altis-parts Worker에 ", el("code", { textContent: "CF_ANALYTICS_TOKEN" }), " Secret으로 등록하면 사용량이 여기에 표시돼요.")]
+        : [el("h3", { textContent: "사용량을 불러오지 못했어요" }),
           el("p", { textContent: "잠시 뒤 새로고침해 주세요. 계속 안 되면 등록한 API 토큰의 권한과 만료일을 확인해 주세요." })]));
       return;
     }
-    const { workers, workers_ai: ai, d1 } = account;
-    const gb = d1.storage_bytes === null ? null : d1.storage_bytes / 1024 ** 3;
-    $("cloudflare-usage").replaceChildren(
-      usageRow("Workers 요청", `${format(workers.requests)}회`, { used: workers.requests, max: 100000, unit: "회", details: [`오류 ${format(workers.errors)}회 · 하위 요청 ${format(workers.subrequests)}회 · CPU P99 최대 ${format(workers.cpu_time_p99_ms)} ms · Worker ${format(workers.scripts_reported)}개`] }),
-      usageRow("Workers AI", `${format(ai.neurons)} 뉴런`, { used: ai.neurons, max: 10000, unit: " 뉴런", details: [`추론 요청 ${format(ai.requests)}회`] }),
-      usageRow("D1 읽기", `${format(d1.rows_read)}행`, { used: d1.rows_read, max: 5000000, unit: "행", details: [`쿼리 ${format(d1.read_queries)}회 · 이번 달 ${format(d1.month_rows_read)}행`] }),
-      usageRow("D1 쓰기", `${format(d1.rows_written)}행`, { used: d1.rows_written, max: 100000, unit: "행", details: [`쿼리 ${format(d1.write_queries)}회 · 이번 달 ${format(d1.month_rows_written)}행`, `응답 ${(d1.response_bytes / 1024 ** 2).toFixed(2)} MB · 쿼리 시간 ${format(d1.query_time_ms)} ms`] }),
-      gb === null
-        ? usageRow("D1 저장 공간", "집계 없음")
-        : usageRow("D1 저장 공간", `${gb.toFixed(3)} GB`, { used: gb, max: 5, unit: " GB", details: [[d1.databases_reported === null ? "" : `데이터베이스 ${format(d1.databases_reported)}개`, d1.storage_latest_at ? `${new Date(d1.storage_latest_at).toLocaleString("ko-KR")} 측정` : ""].filter(Boolean).join(" · ")] }));
-    $("cloudflare-note").textContent = `${new Date(account.fetched_at).toLocaleString("ko-KR")} 집계예요. 저장 공간과 이번 달 수치를 빼면 UTC 기준 오늘 사용량이고, 실제보다 늦게 반영될 수 있어요. 요금제와 청구 금액은 Cloudflare 대시보드에서 확인해 주세요.`;
+    $("usage-charts").replaceChildren(...METRICS.map((metric) => usageCard(metric, account)));
+
+    const { workers, workers_ai: ai, d1, daily } = account;
+    const cell = (tag, textContent, scope) => el(tag, { textContent, ...(scope && { scope }) });
+    $("usage-table").replaceChildren(...(daily ? [
+      el("thead", {}, el("tr", {}, cell("th", "날짜", "col"), ...METRICS.map((metric) => cell("th", metric.label, "col")))),
+      el("tbody", {}, ...[...daily].reverse().map((item) => el("tr", {}, cell("th", shortDay(item.day), "row"), ...METRICS.map((metric) => cell("td", metric.text(item[metric.key])))))),
+    ] : []));
+    const fact = (label, value) => el("div", {}, el("dt", { textContent: label }), el("dd", { textContent: value }));
+    $("usage-facts").replaceChildren(
+      fact("오늘 서버 오류", `${format(workers.errors)}회`),
+      fact("처리 시간(상위 1%)", `${format(workers.cpu_time_p99_ms)} ms`),
+      fact("이번 달 읽기", `${format(d1.month_rows_read)}행`),
+      fact("이번 달 쓰기", `${format(d1.month_rows_written)}행`),
+      fact("오늘 AI 호출", `${format(ai.requests)}회`),
+      fact("AI 검색을 멈추는 기준", `하루 ${format(usage.ai.max)}뉴런`));
+    $("usage-note").textContent = `${daily ? "" : "최근 14일 기록은 불러오지 못했어요. "}Cloudflare 계정 전체 수치이고, 하루는 한국 시간 오전 9시에 시작해요. ${new Date(account.fetched_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" })}에 모은 값이라 실제보다 조금 늦을 수 있어요.`;
   }
 
   /* 관리자 계정 */
@@ -402,7 +478,8 @@
     loginPanel.hidden = true;
     adminPanel.hidden = false;
     showView();
-    loadAll();
+    // 차트가 그려지면 아래 내용이 밀리므로 주소가 가리키는 자리를 다시 맞춥니다.
+    loadAll().then(() => showView());
   }
 
   loginForm.addEventListener("submit", async (event) => {
