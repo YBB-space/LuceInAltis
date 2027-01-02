@@ -63,7 +63,11 @@ ${step(3, "팀 합류", "팀원들과 제작과 시험을 함께합니다.")}
 <tr><td style="padding:24px 24px 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
 <td align="center" bgcolor="#e5e2da" style="background-color:#e5e2da;border-radius:3px;"><a href="https://luceinaltis.kro.kr/history.html" style="display:block;padding:15px 22px;${FONT}font-size:15px;line-height:22px;font-weight:600;color:#111111;text-decoration:none;">ALTIS가 해 온 일 보기</a></td>
 </tr></table></td></tr>
-<tr><td align="center" style="padding:44px 24px 24px;${FONT}font-size:13px;line-height:23px;color:#8b918c;">
+<tr><td align="center" style="padding:60px 24px 0;${FONT}">
+<h2 style="margin:0 0 12px;font-size:16px;line-height:26px;font-weight:600;color:#f0efea;">함께하는 스폰서</h2>
+<a href="https://luceinaltis.kro.kr/sponsors.html"><img src="${IMAGES}/sponsors.png" width="552" alt="INNOSPACE, EasyEDA, JLCPCB, Ansys, Composite Park, SJQ" style="display:block;width:100%;height:auto;border:0;color:#c1c3bd;"></a>
+</td></tr>
+<tr><td align="center" style="padding:36px 24px 24px;${FONT}font-size:13px;line-height:23px;color:#8b918c;">
 궁금한 점은 <a href="mailto:${CONTACT}" style="color:#c1c3bd;">${CONTACT}</a>로 문의해 주세요.<br>
 본인이 지원하지 않았다면 이 메일은 무시하셔도 됩니다.<br><br>
 <a href="https://www.instagram.com/altis_official/" style="color:#c1c3bd;">Instagram</a> &nbsp;&nbsp; <a href="https://www.youtube.com/@Luce_1n_ALTIS" style="color:#c1c3bd;">YouTube</a> &nbsp;&nbsp; <a href="https://luceinaltis.kro.kr/privacy.html" style="color:#c1c3bd;">개인정보처리방침</a>
