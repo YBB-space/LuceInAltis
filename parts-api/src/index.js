@@ -7,9 +7,11 @@ import { cloudflareUsage } from "./cloudflare-analytics.js";
 import { adminMail, mailReady, sendReceivedMail } from "./mail.js";
 import { adminSiteInfo, readSiteInfo } from "./site-info.js";
 import { adminSponsors, publicSponsors } from "./sponsors.js";
+import { isRecruiting, ROLE_NAMES, setRecruiting, undoLog } from "./undo.js";
 
 const SESSION_SECONDS = 60 * 60 * 12;
 const JOIN_SESSION_SECONDS = 60 * 60 * 8;
+const LOG_VIEW_SECONDS = 60 * 10;
 // Cloudflare Workers는 PBKDF2 반복을 100,000회까지만 허용합니다. 넘기면 로그인이 500 오류로 실패합니다.
 const JOIN_PASSWORD_ITERATIONS = 100_000;
 const MIN_PASSWORD = 8;
@@ -18,7 +20,6 @@ const FIELDS = { location: 40, slot: 40, type: 40, name: 120, size: 60, value: 6
 const COLUMNS = "id, location, slot, type, name, size, value, qty, tags, note, keeper, version, updated_at";
 const APPLICATION_TRACKS = new Set(["avionics", "airframe", "mission"]);
 const TRACK_NAMES = { avionics: "에비오닉스", airframe: "동체", mission: "미션" };
-const ROLE_NAMES = { owner: "최고 관리자", manager: "관리자", lead: "팀장" };
 const APPLICATION_GENDERS = new Set(["male", "female", "undisclosed"]);
 const MILITARY_STATUSES = new Set(["completed", "not_served", "serving", "exempt", "prefer_not_to_say"]);
 const APPLICATION_STATUSES = new Set(["received", "reviewing", "interview", "accepted", "declined"]);
@@ -103,6 +104,28 @@ function parseJoinRole(value) {
 async function joinToken(id, passwordHash) {
   const expires = Math.floor(Date.now() / 1000) + JOIN_SESSION_SECONDS;
   return `${id}.${expires}.${await sign(passwordHash, `join:${id}:${expires}`)}`;
+}
+
+// 로그인한 채 자리를 비운 사이 다른 사람이 쓰지 못하도록, 중요한 일은 비밀번호를 한 번 더 확인합니다.
+async function confirmPassword(request, env, admin, value) {
+  await limit(env.LOGIN_LIMIT, request);
+  const salt = await env.DB.prepare("SELECT password_salt FROM join_admins WHERE id = ?").bind(admin.id).first("password_salt");
+  if (!(await sameText(await hashJoinPassword(String(value ?? ""), salt), admin.password_hash))) throw new HttpError(400, "비밀번호가 맞지 않아요.");
+}
+
+// 비밀번호를 확인하면 10분 동안 쓰는 표를 함께 줘서, "더 보기"와 "되돌리기"를 누를 때는 다시 묻지 않습니다.
+async function adminLogs(request, env, admin, undo) {
+  const body = await readBody(request);
+  const now = Math.floor(Date.now() / 1000);
+  const ticketFor = async (expires) => `${expires}.${await sign(admin.password_hash, `logs:${admin.id}:${expires}`)}`;
+  if (body.ticket || undo) {
+    const expires = Number(String(body.ticket).split(".")[0]);
+    if (!(expires > now) || !(await sameText(String(body.ticket), await ticketFor(expires)))) throw new HttpError(403, "시간이 지났어요. 비밀번호를 다시 입력해 주세요.");
+    const preview = undo && await undoLog(env, admin, body);
+    return preview || json({ ...(await readLogs(env, body.before)), ticket: body.ticket });
+  }
+  await confirmPassword(request, env, admin, body.password);
+  return json({ ...(await readLogs(env)), ticket: await ticketFor(now + LOG_VIEW_SECONDS) });
 }
 
 // 이미 있는 아이디로 만들거나 바꾸려 하면 알기 쉬운 안내로 바꿉니다.
@@ -202,7 +225,7 @@ async function handleJoinAdmin(request, env, url) {
   }
 
   const admin = await requireJoinAdmin(request, env);
-  const log = (area, detail) => writeLog(env, admin, area, detail);
+  const log = (area, detail, undo) => writeLog(env, admin, area, detail, undo);
   if (url.pathname === "/api/join/me" && request.method === "GET") return json({ username: admin.username, role: admin.role, first: !admin.welcomed_at });
   if (url.pathname === "/api/join/me/welcome" && request.method === "PUT") {
     await env.DB.prepare("UPDATE join_admins SET welcomed_at = CURRENT_TIMESTAMP WHERE id = ? AND welcomed_at IS NULL").bind(admin.id).run();
@@ -215,11 +238,9 @@ async function handleJoinAdmin(request, env, url) {
     return json({ username, role: admin.role });
   }
   if (url.pathname === "/api/join/me/password" && request.method === "PUT") {
-    await limit(env.LOGIN_LIMIT, request);
     const body = await readBody(request);
     const password = parseJoinPassword(body.password);
-    const saved = await env.DB.prepare("SELECT password_salt FROM join_admins WHERE id = ?").bind(admin.id).first("password_salt");
-    if (!(await sameText(await hashJoinPassword(String(body.current ?? ""), saved), admin.password_hash))) throw new HttpError(400, "지금 비밀번호가 맞지 않아요.");
+    await confirmPassword(request, env, admin, body.current);
     const salt = randomSalt();
     const hash = await hashJoinPassword(password, salt);
     await env.DB.prepare("UPDATE join_admins SET password_salt = ?, password_hash = ? WHERE id = ?").bind(salt, hash, admin.id).run();
@@ -230,7 +251,8 @@ async function handleJoinAdmin(request, env, url) {
   if (url.pathname === "/api/join/usage" && request.method === "GET") {
     return json({ ai: await aiUsage(env.DB), cloudflare: await cloudflareUsage(env) });
   }
-  if (url.pathname === "/api/join/logs" && request.method === "GET") return json(await readLogs(env, url));
+  if (url.pathname === "/api/join/logs" && request.method === "POST") return adminLogs(request, env, admin, false);
+  if (url.pathname === "/api/join/logs/undo" && request.method === "POST") return adminLogs(request, env, admin, true);
   if (url.pathname === "/api/join/mail") return adminMail(request, env, log);
   if (url.pathname === "/api/join/site-info") return adminSiteInfo(request, env, log);
   const sponsors = await adminSponsors(request, env, url, log);
@@ -262,7 +284,7 @@ async function handleJoinAdmin(request, env, url) {
     const before = await env.DB.prepare("SELECT username, role FROM join_admins WHERE id = ?").bind(id).first();
     if (!before) throw new HttpError(404, "관리자 계정을 찾을 수 없어요.");
     await env.DB.prepare("UPDATE join_admins SET role = ? WHERE id = ?").bind(role, id).run();
-    if (before.role !== role) await log("계정", describeChanges([[`${before.username} 권한`, ROLE_NAMES[before.role], ROLE_NAMES[role]]]));
+    if (before.role !== role) await log("계정", describeChanges([[`${before.username} 권한`, ROLE_NAMES[before.role], ROLE_NAMES[role]]]), { id, before: before.role, after: role });
     return json({ ok: true });
   }
   if (account && request.method === "DELETE") {
@@ -303,8 +325,7 @@ function applicationField(body, field, max) {
 }
 
 async function createApplication(request, env, ctx) {
-  const open = await env.DB.prepare("SELECT value FROM settings WHERE name = 'recruitment_open'").first("value");
-  if (open !== "1") throw new HttpError(403, "현재는 지원서를 받지 않고 있어요.");
+  if (!await isRecruiting(env)) throw new HttpError(403, "현재는 지원서를 받지 않고 있어요.");
   await limit(env.APPLICATION_LIMIT, request);
   const body = await readBody(request);
   // 봇이 채우는 숨은 입력은 저장하지 않고 제출 완료처럼 응답합니다.
@@ -416,8 +437,7 @@ async function addUseLog(request, env) {
 async function handleApi(request, env, ctx, url) {
   // 보기와 검색, 이용 등록은 누구나 할 수 있습니다.
   if (url.pathname === "/api/recruitment" && request.method === "GET") {
-    const open = await env.DB.prepare("SELECT value FROM settings WHERE name = 'recruitment_open'").first("value");
-    return json({ open: open === "1" });
+    return json({ open: await isRecruiting(env) });
   }
   if (url.pathname === "/api/applications" && request.method === "POST") return createApplication(request, env, ctx);
   if (url.pathname === "/api/items" && request.method === "GET") return handleItems(request, env, ctx, url.pathname);
@@ -452,9 +472,9 @@ async function handleApi(request, env, ctx, url) {
     if (url.pathname === "/api/recruitment" && request.method === "PUT") {
       const body = await readBody(request);
       if (typeof body.open !== "boolean") throw new HttpError(400, "모집 상태를 확인해 주세요.");
-      await env.DB.prepare(`INSERT INTO settings (name, value) VALUES ('recruitment_open', ?)
-        ON CONFLICT(name) DO UPDATE SET value = excluded.value`).bind(body.open ? "1" : "0").run();
-      await writeLog(env, admin, "모집", body.open ? "모집을 엶" : "모집을 닫음");
+      const before = await isRecruiting(env);
+      await setRecruiting(env, body.open);
+      await writeLog(env, admin, "모집", body.open ? "모집을 엶" : "모집을 닫음", before !== body.open && { before, after: body.open });
       return json({ open: body.open });
     }
     if (url.pathname === "/api/applications" && request.method === "GET") {
@@ -501,8 +521,7 @@ async function handleApi(request, env, ctx, url) {
   if (url.pathname === "/api/recruitment" && request.method === "PUT") {
     const body = await readBody(request);
     if (typeof body.open !== "boolean") throw new HttpError(400, "모집 상태를 확인해 주세요.");
-    await env.DB.prepare(`INSERT INTO settings (name, value) VALUES ('recruitment_open', ?)
-      ON CONFLICT(name) DO UPDATE SET value = excluded.value`).bind(body.open ? "1" : "0").run();
+    await setRecruiting(env, body.open);
     return json({ open: body.open });
   }
   if (url.pathname === "/api/applications" && request.method === "GET") {

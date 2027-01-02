@@ -33,6 +33,13 @@ function addressText(value) {
   return text;
 }
 
+const pick = (info, keys) => Object.fromEntries(keys.map((key) => [key, info[key]]));
+const changesOf = (from, to, keys) => describeChanges(keys.map((key) => [LABELS[key], from[key], to[key]]));
+
+function saveSiteInfo(env, info) {
+  return env.DB.prepare("INSERT INTO settings (name, value) VALUES ('site_info', ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value").bind(JSON.stringify(info)).run();
+}
+
 export async function adminSiteInfo(request, env, log) {
   if (request.method !== "PUT") throw new HttpError(405, "할 수 없는 요청이에요.");
   // 바꿀 항목만 보내면 나머지는 그대로 둡니다.
@@ -44,8 +51,20 @@ export async function adminSiteInfo(request, env, log) {
   const instagram = String(body.instagram ?? "").trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, "").replace(/^@\s*/, "").replace(/[/?].*$/, "");
   if (!/^[A-Za-z0-9._]{1,30}$/.test(instagram)) throw new HttpError(400, "인스타그램 아이디는 영문, 숫자, ., _로 30자까지예요.");
   const info = { email, instagram, youtube: youtubeUrl(body.youtube), address: addressText(body.address), address_en: addressText(body.address_en) };
-  await env.DB.prepare("INSERT INTO settings (name, value) VALUES ('site_info', ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value").bind(JSON.stringify(info)).run();
-  const changes = describeChanges(Object.keys(info).map((key) => [LABELS[key], before[key], info[key]]));
-  if (changes) await log("사이트 정보", changes);
+  await saveSiteInfo(env, info);
+  const changed = Object.keys(info).filter((key) => before[key] !== info[key]);
+  if (changed.length) await log("사이트 정보", changesOf(before, info, changed), { before: pick(before, changed), after: pick(info, changed) });
   return json(info);
+}
+
+// 그 기록에서 바꾼 항목만 되돌리고, 다른 항목은 지금 값을 그대로 둡니다.
+export async function planSiteInfoUndo(env, { before, after }) {
+  const now = await readSiteInfo(env);
+  const keys = Object.keys(before);
+  return {
+    text: changesOf(now, before, keys),
+    stale: keys.some((key) => now[key] !== after[key]),
+    undo: { before: pick(now, keys), after: before },
+    apply: () => saveSiteInfo(env, { ...now, ...before }),
+  };
 }
