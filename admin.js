@@ -3,29 +3,50 @@
     ? "http://localhost:8787"
     : "https://altis-parts.flash7-mission-relay.workers.dev";
   const TOKEN_KEY = "altis-join-admin-token";
-  const loginPanel = document.getElementById("login-panel");
-  const loginForm = document.getElementById("admin-login");
-  const loginMessage = document.getElementById("login-message");
-  const adminPanel = document.getElementById("admin-panel");
-  const adminMessage = document.getElementById("admin-message");
-  const records = document.getElementById("application-records");
-  const accounts = document.getElementById("admin-accounts");
-  const accountsMessage = document.getElementById("accounts-message");
-  const state = document.getElementById("recruitment-state");
-  const aiUsageValue = document.getElementById("ai-usage-value");
-  const aiUsageBar = document.getElementById("ai-usage-bar");
-  const aiUsageTrack = aiUsageBar?.parentElement;
-  const applicationUsageValue = document.getElementById("application-usage-value");
-  const cloudflareAnalyticsStatus = document.getElementById("cloudflare-analytics-status");
+  const $ = (id) => document.getElementById(id);
+  const loginPanel = $("login-panel");
+  const loginForm = $("admin-login");
+  const loginMessage = $("login-message");
+  const adminPanel = $("admin-panel");
+  const adminMessage = $("admin-message");
+  const usageMessage = $("usage-message");
+  const accountsMessage = $("accounts-message");
+  const records = $("application-records");
+  const accounts = $("admin-accounts");
+  const toggleRecruitment = $("toggle-recruitment");
+  const VIEWS = ["applications", "usage", "accounts"];
   const statusLabels = { received: "접수", reviewing: "검토 중", interview: "면접", accepted: "합격", declined: "불합격" };
   const genderLabels = { male: "남성", female: "여성", undisclosed: "응답하지 않음" };
   const militaryLabels = { completed: "복무 완료", not_served: "미복무 / 입영 예정", serving: "복무 중", exempt: "면제", prefer_not_to_say: "응답하지 않음" };
   const trackLabels = { avionics: "에비오닉스", airframe: "동체", mission: "미션" };
+  const opened = new Set();
+  let applications = [];
+  let filter = "all";
   let recruitmentOpen = false;
+
+  const format = (value) => Math.round(Number(value) || 0).toLocaleString("ko-KR");
+  // D1은 "2027-01-02 15:04:39"처럼 시간대 표시 없이 UTC로 저장합니다.
+  const utcDate = (text) => new Date(`${text.replace(" ", "T")}Z`);
+
+  function el(tag, props = {}, ...children) {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  }
 
   function showMessage(target, message, error = false) {
     target.textContent = message;
     target.dataset.state = error ? "error" : "";
+  }
+
+  function showLogin(message, error = false) {
+    sessionStorage.removeItem(TOKEN_KEY);
+    applications = [];
+    opened.clear();
+    records.replaceChildren();
+    adminPanel.hidden = true;
+    loginPanel.hidden = false;
+    showMessage(loginMessage, message, error);
   }
 
   async function api(path, options = {}) {
@@ -40,178 +61,178 @@
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
-      if (response.status === 401 && path !== "join/login") {
-        sessionStorage.removeItem(TOKEN_KEY);
-        adminPanel.hidden = true;
-        loginPanel.hidden = false;
-      }
+      if (response.status === 401 && path !== "join/login") showLogin("로그인이 만료됐어요. 다시 로그인해 주세요.", true);
       throw new Error(result.error || "요청을 처리하지 못했어요. 다시 시도해 주세요.");
     }
     return result;
   }
 
-  function recordField(label, value) {
-    const p = document.createElement("p");
-    const strong = document.createElement("strong");
-    strong.textContent = `${label} · `;
-    p.append(strong, document.createTextNode(value || "-"));
-    return p;
+  /* 메뉴 */
+  function showView(moveFocus = false) {
+    const current = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : VIEWS[0];
+    for (const view of VIEWS) $(`view-${view}`).hidden = view !== current;
+    for (const link of document.querySelectorAll(".menu a")) {
+      if (link.hash === `#${current}`) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    if (moveFocus && !adminPanel.hidden) {
+      scrollTo(0, 0);
+      $(`${current}-heading`).focus({ preventScroll: true });
+    }
+  }
+
+  /* 지원서 */
+  function renderApplications() {
+    const count = (status) => applications.filter((item) => item.status === status).length;
+    $("new-count").hidden = !count("received");
+    $("new-count").textContent = count("received");
+    $("new-count").setAttribute("aria-label", `새로 접수된 지원서 ${count("received")}건`);
+    const options = [["all", "전체", applications.length], ...Object.entries(statusLabels).map(([value, label]) => [value, label, count(value)])];
+    $("application-filters").replaceChildren(...options.map(([value, label, total]) => {
+      const button = el("button", { type: "button" }, label, el("span", { textContent: total }));
+      button.dataset.filter = value;
+      button.setAttribute("aria-pressed", String(filter === value));
+      return button;
+    }));
+    const shown = applications.filter((item) => filter === "all" || item.status === filter);
+    if (shown.length) records.replaceChildren(...shown.map(renderRecord));
+    else records.replaceChildren(el("p", { className: "empty", textContent: applications.length ? `${statusLabels[filter]} 상태인 지원서가 없어요.` : "아직 접수된 지원서가 없어요." }));
   }
 
   function renderRecord(application) {
-    const article = document.createElement("article");
-    article.className = "record";
-    const content = document.createElement("div");
-    const date = application.submitted_at ? new Date(`${application.submitted_at.replace(" ", "T")}Z`).toLocaleString("ko-KR") : "";
-    const meta = document.createElement("p");
-    meta.className = "meta";
-    meta.textContent = `접수 ${date}`;
-    const title = document.createElement("h2");
-    title.textContent = `${application.name} · ${trackLabels[application.track] || application.track}`;
-    content.append(meta, title,
-      recordField("성별", genderLabels[application.gender] || application.gender),
-      ...(application.gender === "male" ? [recordField("군 복무", militaryLabels[application.military_status] || application.military_status)] : []),
-      recordField("학번", application.student_id),
-      recordField("전화번호", application.phone),
-      recordField("메일", application.email),
-      recordField("자기소개", application.introduction),
-      recordField("지원동기", application.motivation),
-      recordField("희망 활동", application.desired_activities));
-    const email = document.createElement("a");
-    email.href = `mailto:${application.email}`;
-    email.textContent = "이메일 보내기 ↗";
-    content.append(email);
+    const article = el("article", { className: "record" });
+    const detailId = `application-${application.id}`;
+    const toggle = el("button", { type: "button", className: "record-toggle" },
+      el("strong", { textContent: application.name }),
+      el("span", { textContent: trackLabels[application.track] || application.track }),
+      el("time", { textContent: application.submitted_at ? utcDate(application.submitted_at).toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) : "" }));
+    toggle.setAttribute("aria-controls", detailId);
+    toggle.setAttribute("aria-expanded", String(opened.has(application.id)));
 
-    const actions = document.createElement("div");
-    actions.className = "record-actions";
-    const select = document.createElement("select");
+    const fact = (label, value) => el("div", {}, el("dt", { textContent: label }), el("dd", {}, value || "-"));
+    const essay = (label, value) => el("div", { className: "essay" }, el("h3", { textContent: label }), el("p", { textContent: value || "-" }));
+    const remove = el("button", { type: "button", className: "danger", textContent: "지원서 삭제" });
+    const detail = el("div", { className: "record-detail", id: detailId, hidden: !opened.has(application.id) },
+      el("dl", { className: "facts" },
+        fact("학번", application.student_id),
+        fact("전화번호", application.phone),
+        fact("메일", el("a", { href: `mailto:${application.email}`, textContent: application.email })),
+        fact("성별", genderLabels[application.gender] || application.gender),
+        ...(application.gender === "male" ? [fact("군 복무", militaryLabels[application.military_status] || application.military_status)] : [])),
+      essay("자기소개", application.introduction),
+      essay("지원동기", application.motivation),
+      essay("희망 활동", application.desired_activities),
+      remove);
+    toggle.addEventListener("click", () => {
+      const open = detail.hidden;
+      detail.hidden = !open;
+      toggle.setAttribute("aria-expanded", String(open));
+      if (open) opened.add(application.id);
+      else opened.delete(application.id);
+    });
+
+    const select = el("select", {}, ...Object.entries(statusLabels).map(([value, label]) => el("option", { value, textContent: label, selected: application.status === value })));
     select.setAttribute("aria-label", `${application.name} 지원 상태`);
-    for (const [value, label] of Object.entries(statusLabels)) {
-      const option = document.createElement("option");
-      option.value = value;
-      option.textContent = label;
-      option.selected = application.status === value;
-      select.append(option);
-    }
     select.addEventListener("change", async () => {
       select.disabled = true;
       try {
         await api(`applications/${application.id}/status`, { method: "PUT", body: JSON.stringify({ status: select.value }) });
-        showMessage(adminMessage, "지원 상태를 저장했어요.");
+        application.status = select.value;
+        showMessage(adminMessage, `${application.name}님의 지원 상태를 저장했어요: ${statusLabels[select.value]}`);
+        renderApplications();
       } catch (error) {
         showMessage(adminMessage, error.message, true);
         select.value = application.status;
-      } finally {
         select.disabled = false;
       }
     });
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.textContent = "지원서 삭제";
     remove.addEventListener("click", async () => {
       if (!confirm(`${application.name}님의 지원서를 삭제할까요? 삭제 후에는 복구할 수 없어요.`)) return;
       remove.disabled = true;
       try {
         await api(`applications/${application.id}`, { method: "DELETE" });
-        article.remove();
+        applications = applications.filter((item) => item.id !== application.id);
         showMessage(adminMessage, "지원서를 삭제했어요.");
-        if (!records.children.length) showEmpty();
+        renderApplications();
       } catch (error) {
         showMessage(adminMessage, error.message, true);
         remove.disabled = false;
       }
     });
-    actions.append(select, remove);
-    article.append(content, actions);
+    article.append(el("div", { className: "record-row" }, toggle, select), detail);
     return article;
   }
 
-  function showEmpty(message = "아직 접수된 지원서가 없습니다.") {
-    const empty = document.createElement("p");
-    empty.className = "empty";
-    empty.textContent = message;
-    records.replaceChildren(empty);
+  function renderRecruitment(open) {
+    recruitmentOpen = open;
+    $("recruitment").dataset.open = String(open);
+    $("recruitment-state").textContent = open ? "모집 중" : "모집 마감";
+    $("recruitment-detail").textContent = open ? "조인 페이지에서 지원서를 받고 있어요." : "지금은 새 지원서를 받지 않아요.";
+    toggleRecruitment.textContent = open ? "모집 닫기" : "모집 열기";
+    toggleRecruitment.disabled = false;
   }
 
-  async function loadApplications() {
-    records.setAttribute("aria-busy", "true");
-    try {
-      const [applications, recruitment, admins, usage] = await Promise.all([api("applications"), api("recruitment"), api("join/admins"), api("join/usage")]);
-      recruitmentOpen = recruitment.open;
-      state.replaceChildren(document.createTextNode("모집 상태 · "));
-      const strong = document.createElement("strong");
-      strong.textContent = recruitmentOpen ? "모집 중" : "모집 마감";
-      state.append(strong);
-      document.getElementById("toggle-recruitment").textContent = recruitmentOpen ? "모집 닫기" : "모집 열기";
-      if (!applications.length) showEmpty();
-      else records.replaceChildren(...applications.map(renderRecord));
-      renderAdmins(admins);
-      applicationUsageValue.textContent = `${usage.applications_today.toLocaleString("ko-KR")}건 · 오늘 접수`;
-      const accountUsage = usage.cloudflare;
-      if (accountUsage?.available) {
-        const workerRequests = accountUsage.workers.requests;
-        const aiNeurons = accountUsage.workers_ai.neurons;
-        const d1Read = accountUsage.d1.rows_read;
-        const d1Write = accountUsage.d1.rows_written;
-        const format = (value) => Number(value || 0).toLocaleString("ko-KR");
-        document.getElementById("cf-workers-requests").textContent = `${format(workerRequests)}회 요청`;
-        document.getElementById("cf-workers-errors").textContent = `${format(accountUsage.workers.errors)}회 오류 · 하위 요청 ${format(accountUsage.workers.subrequests)}회`;
-        document.getElementById("cf-workers-detail").textContent = `구간별 CPU P99 최대 ${format(accountUsage.workers.cpu_time_p99_ms)} ms · ${format(accountUsage.workers.scripts_reported)}개 Worker · 무료 기준 100,000 요청/일`;
-        aiUsageValue.textContent = `${format(aiNeurons)} 뉴런`;
-        const aiPercent = Math.min(100, Math.round((aiNeurons / 10000) * 100));
-        aiUsageBar.style.width = `${aiPercent}%`;
-        aiUsageTrack.setAttribute("aria-valuenow", String(Math.round(aiNeurons)));
-        document.getElementById("ai-usage-detail").textContent = `${format(accountUsage.workers_ai.requests)}회 추론 요청 · 무료 기준 10,000 뉴런/일 · 사이트 내부 예산 ${format(usage.ai.used)} / ${format(usage.ai.max)}`;
-        document.getElementById("cf-d1-read").textContent = `${format(d1Read)}행 읽기`;
-        document.getElementById("cf-d1-write").textContent = `${format(d1Write)}행 쓰기 · 무료 기준 500만 읽기 / 10만 쓰기 행/일`;
-        document.getElementById("cf-d1-detail").textContent = `쿼리 ${format(accountUsage.d1.read_queries)}회 읽기 / ${format(accountUsage.d1.write_queries)}회 쓰기 · 응답 ${(accountUsage.d1.response_bytes / 1024 ** 2).toFixed(2)} MB · 쿼리 시간 ${format(accountUsage.d1.query_time_ms)} ms · 이번 달 ${format(accountUsage.d1.month_rows_read)}행 읽기 / ${format(accountUsage.d1.month_rows_written)}행 쓰기`;
-        document.getElementById("cf-d1-storage").textContent = accountUsage.d1.storage_bytes === null ? "분석 미수신" : `${(accountUsage.d1.storage_bytes / 1024 ** 3).toFixed(3)} GB`;
-        document.getElementById("cf-d1-databases").textContent = accountUsage.d1.databases_reported === null ? "저장 공간 Analytics 미수신" : `${format(accountUsage.d1.databases_reported)}개 데이터베이스 · 무료 기준 5 GB · ${accountUsage.d1.storage_latest_at ? new Date(accountUsage.d1.storage_latest_at).toLocaleString("ko-KR") : "표본 없음"} 표본`;
-        cloudflareAnalyticsStatus.textContent = `Cloudflare 계정 분석 연결됨 · ${new Date(accountUsage.fetched_at).toLocaleString("ko-KR")} 집계 · 분석 반영은 지연될 수 있어요.`;
-        cloudflareAnalyticsStatus.dataset.state = "";
-      } else {
-        document.getElementById("cf-workers-requests").textContent = "분석 연결 필요";
-        document.getElementById("cf-workers-errors").textContent = "Cloudflare 계정 실제 요청량을 불러오지 못했어요.";
-        document.getElementById("cf-workers-detail").textContent = "실제 요청량과 제한 대비 사용률은 Analytics 연결 후 표시됩니다.";
-        aiUsageValue.textContent = "분석 연결 필요";
-        aiUsageBar.style.width = "0%";
-        aiUsageTrack.setAttribute("aria-valuenow", "0");
-        document.getElementById("ai-usage-detail").textContent = `사이트 내부 예산 사용량 ${Math.round(usage.ai.used).toLocaleString("ko-KR")} / ${usage.ai.max.toLocaleString("ko-KR")} 뉴런`;
-        document.getElementById("cf-d1-read").textContent = "분석 연결 필요";
-        document.getElementById("cf-d1-write").textContent = "실제 누적 사용량을 불러오지 못했어요.";
-        document.getElementById("cf-d1-detail").textContent = "쿼리 수와 월 누적 행 수도 함께 불러옵니다.";
-        document.getElementById("cf-d1-storage").textContent = "분석 연결 필요";
-        document.getElementById("cf-d1-databases").textContent = "Cloudflare 계정 분석 연결 후 표시돼요.";
-        cloudflareAnalyticsStatus.textContent = accountUsage?.reason === "analytics_token_missing"
-          ? "읽기 전용 Analytics API token을 Worker secret CF_ANALYTICS_TOKEN에 등록하면 실제 계정 사용량이 표시됩니다."
-          : "Cloudflare Analytics API 연결을 확인해 주세요. 계정 전체 청구 금액은 Cloudflare 대시보드에서 확인할 수 있어요.";
-        cloudflareAnalyticsStatus.dataset.state = "error";
-      }
-    } catch (error) {
-      showMessage(adminMessage, error.message, true);
-    } finally {
-      records.removeAttribute("aria-busy");
+  /* 사용량 */
+  function usageRow(label, value, { used, max, unit = "", details = [] } = {}) {
+    const dd = el("dd", {}, el("strong", { textContent: value }));
+    if (max) {
+      const percent = (used / max) * 100;
+      dd.append(el("small", { textContent: `무료 기준 ${max.toLocaleString("ko-KR")}${unit}의 ${percent > 0 && percent < 0.1 ? "0.1% 미만" : `${Number(percent.toFixed(1))}%`}` }));
+      const bar = el("i");
+      bar.style.width = `${Math.min(100, percent)}%`;
+      const meter = el("div", { className: "meter" }, bar);
+      meter.dataset.high = String(percent >= 80);
+      meter.setAttribute("aria-hidden", "true");
+      dd.append(meter);
     }
+    dd.append(...details.map((text) => el("p", { textContent: text })));
+    return el("div", {}, el("dt", { textContent: label }), dd);
   }
 
-  function renderAdmins(adminList) {
-    if (!adminList.length) {
-      accounts.replaceChildren();
+  function renderUsage(usage) {
+    $("site-usage").replaceChildren(
+      usageRow("오늘 접수된 지원서", `${format(usage.applications_today)}건`, { details: ["UTC 기준으로 세므로 한국 시간 오전 9시에 0건으로 돌아가요."] }),
+      usageRow("AI 검색 하루 예산", `${format(usage.ai.used)} / ${format(usage.ai.max)} 뉴런`, { details: ["부품 검색에 쓰며, 예산을 넘으면 글자가 같은 것만 찾아요."] }),
+      usageRow("분당 요청 제한", "로그인 10회 · 검색 30회", { details: ["같은 IP 기준이에요. 이용 기록 등록은 30회, 지원서 접수는 5회까지 받아요."] }));
+
+    const account = usage.cloudflare;
+    const connected = !!account?.available;
+    $("cloudflare-notice").hidden = connected;
+    $("cloudflare-usage").hidden = !connected;
+    $("cloudflare-note").hidden = !connected;
+    if (!connected) {
+      $("cloudflare-notice").replaceChildren(...(account?.reason === "analytics_token_missing"
+        ? [el("h2", { textContent: "아직 연결되지 않았어요" }),
+          el("p", {}, "Cloudflare에서 Account Analytics 읽기 권한만 있는 API 토큰을 만들고, altis-parts Worker에 ", el("code", { textContent: "CF_ANALYTICS_TOKEN" }), " Secret으로 등록하면 요청 수와 저장 공간이 여기에 표시돼요.")]
+        : [el("h2", { textContent: "사용량을 불러오지 못했어요" }),
+          el("p", { textContent: "잠시 뒤 새로고침해 주세요. 계속 안 되면 등록한 API 토큰의 권한과 만료일을 확인해 주세요." })]));
       return;
     }
+    const { workers, workers_ai: ai, d1 } = account;
+    const gb = d1.storage_bytes === null ? null : d1.storage_bytes / 1024 ** 3;
+    $("cloudflare-usage").replaceChildren(
+      usageRow("Workers 요청", `${format(workers.requests)}회`, { used: workers.requests, max: 100000, unit: "회", details: [`오류 ${format(workers.errors)}회 · 하위 요청 ${format(workers.subrequests)}회 · CPU P99 최대 ${format(workers.cpu_time_p99_ms)} ms · Worker ${format(workers.scripts_reported)}개`] }),
+      usageRow("Workers AI", `${format(ai.neurons)} 뉴런`, { used: ai.neurons, max: 10000, unit: " 뉴런", details: [`추론 요청 ${format(ai.requests)}회`] }),
+      usageRow("D1 읽기", `${format(d1.rows_read)}행`, { used: d1.rows_read, max: 5000000, unit: "행", details: [`쿼리 ${format(d1.read_queries)}회 · 이번 달 ${format(d1.month_rows_read)}행`] }),
+      usageRow("D1 쓰기", `${format(d1.rows_written)}행`, { used: d1.rows_written, max: 100000, unit: "행", details: [`쿼리 ${format(d1.write_queries)}회 · 이번 달 ${format(d1.month_rows_written)}행`, `응답 ${(d1.response_bytes / 1024 ** 2).toFixed(2)} MB · 쿼리 시간 ${format(d1.query_time_ms)} ms`] }),
+      gb === null
+        ? usageRow("D1 저장 공간", "집계 없음")
+        : usageRow("D1 저장 공간", `${gb.toFixed(3)} GB`, { used: gb, max: 5, unit: " GB", details: [[d1.databases_reported === null ? "" : `데이터베이스 ${format(d1.databases_reported)}개`, d1.storage_latest_at ? `${new Date(d1.storage_latest_at).toLocaleString("ko-KR")} 측정` : ""].filter(Boolean).join(" · ")] }));
+    $("cloudflare-note").textContent = `${new Date(account.fetched_at).toLocaleString("ko-KR")} 집계예요. 저장 공간과 이번 달 수치를 빼면 UTC 기준 오늘 사용량이고, 실제보다 늦게 반영될 수 있어요. 요금제와 청구 금액은 Cloudflare 대시보드에서 확인해 주세요.`;
+  }
+
+  /* 관리자 계정 */
+  function renderAdmins(adminList) {
+    const me = adminList.find((item) => item.current);
+    $("current-admin").hidden = !me;
+    $("current-admin").textContent = me ? me.username : "";
     accounts.replaceChildren(...adminList.map((item) => {
-      const row = document.createElement("div");
-      row.className = "account-row";
-      const info = document.createElement("span");
-      info.textContent = item.username;
-      const created = document.createElement("small");
-      created.textContent = `${item.current ? "현재 계정 · " : "추가 계정 · "}${item.created_at || ""}`;
-      info.append(document.createTextNode("  "), created);
-      row.append(info);
-      if (!item.current && adminList.length > 1) {
-        const remove = document.createElement("button");
-        remove.type = "button";
-        remove.textContent = "계정 삭제";
+      const created = item.created_at ? `${utcDate(item.created_at).toLocaleDateString("ko-KR")} 추가` : "";
+      const row = el("div", { className: "account-row" },
+        el("div", {}, item.username, el("small", { textContent: [item.current ? "현재 로그인한 계정" : "", created].filter(Boolean).join(" · ") })));
+      if (!item.current) {
+        const remove = el("button", { type: "button", className: "danger", textContent: "삭제" });
+        remove.setAttribute("aria-label", `${item.username} 계정 삭제`);
         remove.addEventListener("click", async () => {
           if (!confirm(`${item.username} 관리자 계정을 삭제할까요?`)) return;
           remove.disabled = true;
@@ -230,10 +251,33 @@
     }));
   }
 
+  /* 섹션마다 따로 불러와서 한 곳이 실패해도 나머지는 보입니다. */
+  async function load(path, render, message) {
+    try {
+      render(await api(path));
+    } catch (error) {
+      showMessage(message, error.message, true);
+    }
+  }
+
+  async function loadAll() {
+    const buttons = document.querySelectorAll("[data-refresh]");
+    for (const target of [adminMessage, usageMessage, accountsMessage]) showMessage(target, "");
+    for (const button of buttons) button.disabled = true;
+    await Promise.all([
+      load("applications", (list) => { applications = list; renderApplications(); }, adminMessage),
+      load("recruitment", (result) => renderRecruitment(result.open), adminMessage),
+      load("join/usage", renderUsage, usageMessage),
+      load("join/admins", renderAdmins, accountsMessage),
+    ]);
+    for (const button of buttons) button.disabled = false;
+  }
+
   function showAdmin() {
     loginPanel.hidden = true;
     adminPanel.hidden = false;
-    loadApplications();
+    showView();
+    loadAll();
   }
 
   loginForm.addEventListener("submit", async (event) => {
@@ -245,6 +289,7 @@
       const result = await api("join/login", { method: "POST", body: JSON.stringify({ username: loginForm.elements.username.value, password: loginForm.elements.password.value }) });
       sessionStorage.setItem(TOKEN_KEY, result.token);
       loginForm.reset();
+      showMessage(loginMessage, "");
       showAdmin();
     } catch (error) {
       showMessage(loginMessage, error.message, true);
@@ -253,7 +298,7 @@
     }
   });
 
-  document.getElementById("admin-create-form").addEventListener("submit", async (event) => {
+  $("admin-create-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     const button = form.querySelector("button");
@@ -271,27 +316,28 @@
     }
   });
 
-  document.getElementById("toggle-recruitment").addEventListener("click", async (event) => {
-    const button = event.currentTarget;
-    button.disabled = true;
+  toggleRecruitment.addEventListener("click", async () => {
+    toggleRecruitment.disabled = true;
     try {
       const result = await api("recruitment", { method: "PUT", body: JSON.stringify({ open: !recruitmentOpen }) });
-      recruitmentOpen = result.open;
-      showMessage(adminMessage, recruitmentOpen ? "모집을 열었어요. 지원을 받을 수 있습니다." : "모집을 닫았어요. 새 지원은 차단됩니다.");
-      await loadApplications();
+      renderRecruitment(result.open);
+      showMessage(adminMessage, result.open ? "모집을 열었어요." : "모집을 닫았어요.");
     } catch (error) {
       showMessage(adminMessage, error.message, true);
-    } finally {
-      button.disabled = false;
+      toggleRecruitment.disabled = false;
     }
   });
-  document.getElementById("refresh-applications").addEventListener("click", loadApplications);
-  document.getElementById("admin-logout").addEventListener("click", () => {
-    sessionStorage.removeItem(TOKEN_KEY);
-    adminPanel.hidden = true;
-    loginPanel.hidden = false;
-    showMessage(loginMessage, "로그아웃했어요.");
+
+  $("application-filters").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-filter]");
+    if (!button) return;
+    filter = button.dataset.filter;
+    renderApplications();
+    $("application-filters").querySelector(`[data-filter="${filter}"]`).focus();
   });
+  for (const button of document.querySelectorAll("[data-refresh]")) button.addEventListener("click", loadAll);
+  $("admin-logout").addEventListener("click", () => showLogin("로그아웃했어요."));
+  addEventListener("hashchange", () => showView(true));
 
   if (sessionStorage.getItem(TOKEN_KEY)) showAdmin();
 })();
