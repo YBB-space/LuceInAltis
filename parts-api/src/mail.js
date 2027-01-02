@@ -2,6 +2,7 @@ import { take } from "./budget.js";
 import { HttpError, json, limit, readBody } from "./http.js";
 import { receivedMail } from "./mail-template.js";
 import { MailLoginError, isPlainAddress, sendGmail } from "./smtp.js";
+import { describeChanges } from "./admin-log.js";
 import { DEFAULT_SITE_INFO, readSiteInfo } from "./site-info.js";
 import { listSponsors } from "./sponsors.js";
 
@@ -68,10 +69,12 @@ export async function sendReceivedMail(env, origin, id, to, track) {
 }
 
 // 운영자 페이지의 "확인 메일" 메뉴. 비밀번호는 저장만 하고 다시 돌려주지 않습니다.
-export async function adminMail(request, env) {
-  if (request.method === "GET") return json({ address: (await readSender(env))?.mail_address || "" });
+export async function adminMail(request, env, log) {
+  const before = (await readSender(env))?.mail_address || "";
+  if (request.method === "GET") return json({ address: before });
   if (request.method === "DELETE") {
     await env.DB.prepare("DELETE FROM settings WHERE name IN ('mail_address', 'mail_password')").run();
+    if (before) await log("확인 메일", `${before} 연결을 해제함`);
     return json({ address: "" });
   }
   if (request.method !== "PUT") throw new HttpError(405, "할 수 없는 요청이에요.");
@@ -94,5 +97,6 @@ export async function adminMail(request, env) {
   }
   const save = env.DB.prepare("INSERT INTO settings (name, value) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value");
   await env.DB.batch([save.bind("mail_address", address), save.bind("mail_password", await encrypt(env, address, password))]);
+  await log("확인 메일", describeChanges([["보내는 Gmail", before, address]]) || `${address}의 앱 비밀번호를 바꿈`);
   return json({ address });
 }

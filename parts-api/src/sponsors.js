@@ -1,3 +1,4 @@
+import { describeChanges } from "./admin-log.js";
 import { HttpError, json, readBody } from "./http.js";
 
 const MAX_SPONSORS = 40;
@@ -74,7 +75,7 @@ async function reorder(env, id, position) {
 }
 
 // 운영자 페이지의 "스폰서" 메뉴. 바꾼 뒤의 전체 목록을 돌려줍니다.
-export async function adminSponsors(request, env, url) {
+export async function adminSponsors(request, env, url, log) {
   const match = /^\/api\/join\/sponsors(?:\/(\d+))?$/.exec(url.pathname);
   if (!match) return null;
   const id = Number(match[1]) || 0;
@@ -88,11 +89,13 @@ export async function adminSponsors(request, env, url) {
     const created = await env.DB.prepare("INSERT INTO sponsors (name, url, logo, mail_logo, width, height, position) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")
       .bind(name, link, logo.text, mail.text, logo.width, logo.height, MAX_SPONSORS + 1).first("id");
     await reorder(env, created, position);
+    await log("스폰서", `${name} 추가`);
     return json(await listSponsors(env, url.origin), 201);
   }
   if (request.method === "PUT" && id) {
     const body = await readBody(request);
     const { name, url: link, position } = parseSponsor(body);
+    const before = await env.DB.prepare("SELECT name, url, position, (SELECT COUNT(*) FROM sponsors) AS count FROM sponsors WHERE id = ?").bind(id).first();
     const update = [env.DB.prepare("UPDATE sponsors SET name = ?, url = ? WHERE id = ? RETURNING id").bind(name, link, id)];
     if (body.logo) {
       const logo = parsePng(body.logo);
@@ -103,12 +106,15 @@ export async function adminSponsors(request, env, url) {
     const [updated] = await env.DB.batch(update);
     if (!updated.results.length) throw new HttpError(404, "이미 삭제된 스폰서예요.");
     await reorder(env, id, position);
+    const changes = describeChanges([["이름", before.name, name], ["웹사이트", before.url, link], ["우선순위", before.position, Math.min(position, before.count)]]);
+    if (changes || body.logo) await log("스폰서", [`${before.name} 수정`, changes, body.logo && "로고를 바꿈"].filter(Boolean).join("\n"));
     return json(await listSponsors(env, url.origin));
   }
   if (request.method === "DELETE" && id) {
-    const removed = await env.DB.prepare("DELETE FROM sponsors WHERE id = ? RETURNING id").bind(id).first();
+    const removed = await env.DB.prepare("DELETE FROM sponsors WHERE id = ? RETURNING name").bind(id).first();
     if (!removed) throw new HttpError(404, "이미 삭제된 스폰서예요.");
     await reorder(env);
+    await log("스폰서", `${removed.name} 삭제`);
     return json(await listSponsors(env, url.origin));
   }
   throw new HttpError(405, "할 수 없는 요청이에요.");

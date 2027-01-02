@@ -1,3 +1,4 @@
+import { describeChanges, readLogs, writeLog } from "./admin-log.js";
 import { aiUsage, take } from "./budget.js";
 import { HttpError, json, limit, readBody } from "./http.js";
 import { adminIrons, publicIrons } from "./irons.js";
@@ -16,6 +17,8 @@ const MAX_LOGS_A_DAY = 500;
 const FIELDS = { location: 40, slot: 40, type: 40, name: 120, size: 60, value: 60, tags: 200, note: 300, keeper: 60 };
 const COLUMNS = "id, location, slot, type, name, size, value, qty, tags, note, keeper, version, updated_at";
 const APPLICATION_TRACKS = new Set(["avionics", "airframe", "mission"]);
+const TRACK_NAMES = { avionics: "에비오닉스", airframe: "동체", mission: "미션" };
+const ROLE_NAMES = { owner: "최고 관리자", manager: "관리자", lead: "팀장" };
 const APPLICATION_GENDERS = new Set(["male", "female", "undisclosed"]);
 const MILITARY_STATUSES = new Set(["completed", "not_served", "serving", "exempt", "prefer_not_to_say"]);
 const APPLICATION_STATUSES = new Set(["received", "reviewing", "interview", "accepted", "declined"]);
@@ -64,7 +67,7 @@ async function ensureInitialJoinAdmin(env) {
 async function joinAdminFromRequest(request, env) {
   const match = /^Bearer (\d+)\.(\d+)\.([0-9a-f]{64})$/.exec(request.headers.get("Authorization") || "");
   if (!match || Number(match[2]) * 1000 < Date.now()) return null;
-  const admin = await env.DB.prepare("SELECT id, username, role, password_hash FROM join_admins WHERE id = ?").bind(Number(match[1])).first();
+  const admin = await env.DB.prepare("SELECT id, username, role, password_hash, welcomed_at FROM join_admins WHERE id = ?").bind(Number(match[1])).first();
   if (!admin) return null;
   const expected = await sign(admin.password_hash, `join:${admin.id}:${match[2]}`);
   return await sameText(match[3], expected) ? admin : null;
@@ -135,10 +138,16 @@ async function handleJoinAdmin(request, env, url) {
   }
 
   const admin = await requireJoinAdmin(request, env);
-  if (url.pathname === "/api/join/me" && request.method === "GET") return json({ username: admin.username, role: admin.role });
+  const log = (area, detail) => writeLog(env, admin, area, detail);
+  if (url.pathname === "/api/join/me" && request.method === "GET") return json({ username: admin.username, role: admin.role, first: !admin.welcomed_at });
+  if (url.pathname === "/api/join/me/welcome" && request.method === "PUT") {
+    await env.DB.prepare("UPDATE join_admins SET welcomed_at = CURRENT_TIMESTAMP WHERE id = ? AND welcomed_at IS NULL").bind(admin.id).run();
+    return json({ ok: true });
+  }
   if (url.pathname === "/api/join/me" && request.method === "PUT") {
     const username = parseJoinUsername((await readBody(request)).username);
     await uniqueUsername(env.DB.prepare("UPDATE join_admins SET username = ? WHERE id = ?").bind(username, admin.id).run());
+    if (username !== admin.username) await log("계정", describeChanges([["자기 아이디", admin.username, username]]));
     return json({ username, role: admin.role });
   }
   if (url.pathname === "/api/join/me/password" && request.method === "PUT") {
@@ -150,15 +159,17 @@ async function handleJoinAdmin(request, env, url) {
     const salt = randomSalt();
     const hash = await hashJoinPassword(password, salt);
     await env.DB.prepare("UPDATE join_admins SET password_salt = ?, password_hash = ? WHERE id = ?").bind(salt, hash, admin.id).run();
+    await log("계정", "자기 비밀번호를 바꿈");
     return json({ token: await joinToken(admin.id, hash) });
   }
   if (!roleAllows(admin.role, request.method, url.pathname)) throw new HttpError(403, "이 계정의 권한으로는 할 수 없어요.");
   if (url.pathname === "/api/join/usage" && request.method === "GET") {
     return json({ ai: await aiUsage(env.DB), cloudflare: await cloudflareUsage(env) });
   }
-  if (url.pathname === "/api/join/mail") return adminMail(request, env);
-  if (url.pathname === "/api/join/site-info") return adminSiteInfo(request, env);
-  const sponsors = await adminSponsors(request, env, url);
+  if (url.pathname === "/api/join/logs" && request.method === "GET") return json(await readLogs(env, url));
+  if (url.pathname === "/api/join/mail") return adminMail(request, env, log);
+  if (url.pathname === "/api/join/site-info") return adminSiteInfo(request, env, log);
+  const sponsors = await adminSponsors(request, env, url, log);
   if (sponsors) return sponsors;
   if (url.pathname === "/api/join/admins" && request.method === "GET") {
     const { results } = await env.DB.prepare("SELECT id, username, role, created_at FROM join_admins ORDER BY id").all();
@@ -173,6 +184,7 @@ async function handleJoinAdmin(request, env, url) {
     const hash = await hashJoinPassword(password, salt);
     const created = await uniqueUsername(env.DB.prepare("INSERT INTO join_admins (username, password_salt, password_hash, role) VALUES (?, ?, ?, ?) RETURNING id, username, role, created_at")
       .bind(username, salt, hash, role).first());
+    await log("계정", `${username} 추가 (${ROLE_NAMES[role]})`);
     return json(created, 201);
   }
   const account = /^\/api\/join\/admins\/(\d+)$/.exec(url.pathname);
@@ -181,8 +193,10 @@ async function handleJoinAdmin(request, env, url) {
     // 내 권한은 못 내리게 해서 최고 관리자가 항상 한 명은 남습니다.
     if (id === admin.id) throw new HttpError(400, "현재 로그인한 계정의 권한은 바꿀 수 없어요.");
     const role = parseJoinRole((await readBody(request)).role);
-    const result = await env.DB.prepare("UPDATE join_admins SET role = ? WHERE id = ? RETURNING id").bind(role, id).first();
-    if (!result) throw new HttpError(404, "관리자 계정을 찾을 수 없어요.");
+    const before = await env.DB.prepare("SELECT username, role FROM join_admins WHERE id = ?").bind(id).first();
+    if (!before) throw new HttpError(404, "관리자 계정을 찾을 수 없어요.");
+    await env.DB.prepare("UPDATE join_admins SET role = ? WHERE id = ?").bind(role, id).run();
+    if (before.role !== role) await log("계정", describeChanges([[`${before.username} 권한`, ROLE_NAMES[before.role], ROLE_NAMES[role]]]));
     return json({ ok: true });
   }
   if (account && request.method === "DELETE") {
@@ -190,8 +204,9 @@ async function handleJoinAdmin(request, env, url) {
     if (id === admin.id) throw new HttpError(400, "현재 로그인한 계정은 여기서 삭제할 수 없어요.");
     const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM join_admins").first("count");
     if (Number(count) <= 1) throw new HttpError(400, "관리자 계정은 최소 한 개가 필요해요.");
-    const result = await env.DB.prepare("DELETE FROM join_admins WHERE id = ? RETURNING id").bind(id).first();
+    const result = await env.DB.prepare("DELETE FROM join_admins WHERE id = ? RETURNING username, role").bind(id).first();
     if (!result) throw new HttpError(404, "관리자 계정을 찾을 수 없어요.");
+    await log("계정", `${result.username} 삭제 (${ROLE_NAMES[result.role]})`);
     return json({ ok: true });
   }
   return null;
@@ -372,6 +387,7 @@ async function handleApi(request, env, ctx, url) {
       if (typeof body.open !== "boolean") throw new HttpError(400, "모집 상태를 확인해 주세요.");
       await env.DB.prepare(`INSERT INTO settings (name, value) VALUES ('recruitment_open', ?)
         ON CONFLICT(name) DO UPDATE SET value = excluded.value`).bind(body.open ? "1" : "0").run();
+      await writeLog(env, admin, "모집", body.open ? "모집을 엶" : "모집을 닫음");
       return json({ open: body.open });
     }
     if (url.pathname === "/api/applications" && request.method === "GET") {
@@ -383,8 +399,9 @@ async function handleApi(request, env, ctx, url) {
     if (application) {
       const id = Number(application[1]);
       if (request.method === "DELETE" && !application[2]) {
-        const result = await env.DB.prepare("DELETE FROM applications WHERE id = ? RETURNING id").bind(id).first();
+        const result = await env.DB.prepare("DELETE FROM applications WHERE id = ? RETURNING track").bind(id).first();
         if (!result) throw new HttpError(404, "지원서를 찾을 수 없어요.");
+        await writeLog(env, admin, "지원서", `${id}번 지원서 삭제 (${TRACK_NAMES[result.track]})`);
         return json({ ok: true });
       }
       if (request.method === "PUT" && application[2] === "status") {
@@ -394,6 +411,7 @@ async function handleApi(request, env, ctx, url) {
         const result = await env.DB.prepare("UPDATE applications SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING id")
           .bind(status, id).first();
         if (!result) throw new HttpError(404, "지원서를 찾을 수 없어요.");
+        await writeLog(env, admin, "지원서", `${id}번 지원서 상태를 ${status}로 바꿈`);
         return json({ ok: true });
       }
     }

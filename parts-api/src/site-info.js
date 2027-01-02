@@ -1,3 +1,4 @@
+import { describeChanges } from "./admin-log.js";
 import { HttpError, json, readBody } from "./http.js";
 import { isPlainAddress } from "./smtp.js";
 
@@ -9,6 +10,8 @@ export const DEFAULT_SITE_INFO = {
   address: "진주대로 501",
   address_en: "501 Jinju-daero, Jinju",
 };
+
+const LABELS = { email: "이메일", instagram: "인스타그램", youtube: "유튜브", address: "주소 (한국어)", address_en: "주소 (영어)" };
 
 export async function readSiteInfo(env) {
   const saved = await env.DB.prepare("SELECT value FROM settings WHERE name = 'site_info'").first("value");
@@ -30,9 +33,11 @@ function addressText(value) {
   return text;
 }
 
-export async function adminSiteInfo(request, env) {
+export async function adminSiteInfo(request, env, log) {
   if (request.method !== "PUT") throw new HttpError(405, "할 수 없는 요청이에요.");
-  const body = await readBody(request);
+  // 바꿀 항목만 보내면 나머지는 그대로 둡니다.
+  const before = await readSiteInfo(env);
+  const body = { ...before, ...(await readBody(request)) };
   const email = String(body.email ?? "").trim();
   if (!isPlainAddress(email)) throw new HttpError(400, "이메일 주소를 확인해 주세요.");
   // 아이디 대신 @아이디나 프로필 주소를 붙여 넣어도 아이디만 남깁니다.
@@ -40,5 +45,7 @@ export async function adminSiteInfo(request, env) {
   if (!/^[A-Za-z0-9._]{1,30}$/.test(instagram)) throw new HttpError(400, "인스타그램 아이디는 영문, 숫자, ., _로 30자까지예요.");
   const info = { email, instagram, youtube: youtubeUrl(body.youtube), address: addressText(body.address), address_en: addressText(body.address_en) };
   await env.DB.prepare("INSERT INTO settings (name, value) VALUES ('site_info', ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value").bind(JSON.stringify(info)).run();
+  const changes = describeChanges(Object.keys(info).map((key) => [LABELS[key], before[key], info[key]]));
+  if (changes) await log("사이트 정보", changes);
   return json(info);
 }

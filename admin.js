@@ -111,6 +111,8 @@
       if (response.status === 401 && path !== "join/login") showLogin("로그인이 만료됐어요. 다시 로그인해 주세요.", true);
       throw new Error(result.error || "요청을 처리하지 못했어요. 다시 시도해 주세요.");
     }
+    // 무언가를 바꿨으면 로그에도 새 줄이 생깁니다. 비밀번호를 바꾼 경우 새 로그인 표를 저장한 다음에 불러오도록 한 박자 늦춥니다.
+    if (owner && options.method && !adminPanel.hidden) setTimeout(loadLogs);
     return result;
   }
 
@@ -119,7 +121,7 @@
     const views = VIEWS.filter((view) => manager || !["sponsors", "info", "site"].includes(view));
     const hash = location.hash.slice(1);
     // #mail처럼 사이트 관리 안의 한 부분을 가리키는 주소면 그 자리로 내려갑니다.
-    const part = (manager && ["usage", "mail"].includes(hash)) || (owner && hash === "accounts") ? hash : "";
+    const part = (manager && ["usage", "mail"].includes(hash)) || (owner && ["accounts", "logs"].includes(hash)) ? hash : "";
     const target = part ? "site" : hash;
     const current = views.includes(target) ? target : VIEWS[0];
     for (const view of VIEWS) $(`view-${view}`).hidden = view !== current;
@@ -322,18 +324,29 @@
   }
 
   /* 사이트 정보 */
+  const INFO_FIELDS = {
+    email: { label: "이메일", type: "email", maxLength: 254 },
+    instagram: { label: "인스타그램 아이디", type: "text", maxLength: 100, show: (id) => infoLink(`https://www.instagram.com/${id}/`, `@${id}`) },
+    youtube: { label: "유튜브 주소", type: "text", maxLength: 200, show: (url) => infoLink(url, url.replace(/^https:\/\/(www\.)?/, "")) },
+    address: { label: "주소 (한국어)", type: "text", maxLength: 100 },
+    address_en: { label: "주소 (영어)", type: "text", maxLength: 100 },
+  };
+  const infoLink = (href, textContent) => el("a", { href, textContent, target: "_blank", rel: "noopener noreferrer" });
+  let infoField = "";
+
   function renderInfo(info) {
-    const row = (label, value) => el("div", {}, el("dt", { textContent: label }), el("dd", {}, value));
-    const link = (href, textContent) => el("a", { href, textContent, target: "_blank", rel: "noopener noreferrer" });
-    $("info-list").replaceChildren(
-      row("이메일", info.email),
-      row("인스타그램", link(`https://www.instagram.com/${info.instagram}/`, `@${info.instagram}`)),
-      row("유튜브", link(info.youtube, info.youtube.replace(/^https:\/\/(www\.)?/, ""))),
-      row("주소 (한국어)", info.address),
-      row("주소 (영어)", info.address_en));
-    const fields = $("info-dialog").querySelector("form").elements;
-    for (const [name, value] of Object.entries(info)) if (fields[name]) fields[name].defaultValue = value;
-    $("info-edit").disabled = false;
+    $("info-list").replaceChildren(...Object.entries(INFO_FIELDS).map(([name, { label, type, maxLength, show }]) => {
+      const edit = el("button", { type: "button", textContent: "수정" });
+      edit.setAttribute("aria-label", `${label} 수정`);
+      edit.addEventListener("click", () => {
+        infoField = name;
+        $("info-dialog-title").textContent = `${label} 바꾸기`;
+        $("info-dialog-label").textContent = label;
+        Object.assign($("info-dialog").querySelector("input"), { type, maxLength, defaultValue: info[name] });
+        openDialog($("info-dialog"));
+      });
+      return el("div", {}, el("dt", { textContent: label }), el("dd", {}, show ? show(info[name]) : info[name]), edit);
+    }));
   }
 
   /* 사용량 */
@@ -500,6 +513,28 @@
     }));
   }
 
+  /* 변경 로그 */
+  function logRow(log) {
+    const date = utcDate(log.created_at);
+    const time = el("time", { dateTime: date.toISOString(), textContent: date.toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) });
+    return el("li", {}, time,
+      el("div", { className: "name" }, log.username, " ", el("small", { textContent: roleLabels[log.role] })),
+      el("span", { className: "area", textContent: log.area }),
+      el("p", { textContent: log.detail }));
+  }
+
+  function renderLogs({ logs, more }, older = false) {
+    const rows = logs.map(logRow);
+    if (older) $("log-list").append(...rows);
+    else $("log-list").replaceChildren(...(rows.length ? rows : [el("li", { className: "empty", textContent: "아직 바꾼 내용이 없어요." })]));
+    $("logs-more").hidden = !more;
+    if (logs.length) $("logs-more").dataset.before = logs.at(-1).id;
+  }
+
+  function loadLogs() {
+    return load("join/logs", renderLogs, $("logs-message"));
+  }
+
   /* 섹션마다 따로 불러와서 한 곳이 실패해도 나머지는 보입니다. */
   async function load(path, render, message) {
     try {
@@ -511,7 +546,7 @@
 
   async function loadAll() {
     const buttons = document.querySelectorAll("[data-refresh]");
-    for (const target of [adminMessage, mailMessage, sponsorsMessage, $("info-message"), usageMessage, accountsMessage]) showMessage(target, "");
+    for (const target of [adminMessage, mailMessage, sponsorsMessage, $("info-message"), usageMessage, accountsMessage, $("logs-message")]) showMessage(target, "");
     for (const button of buttons) button.disabled = true;
     await Promise.all([
       load("applications", (list) => { applications = list; renderApplications(); }, adminMessage),
@@ -522,7 +557,7 @@
         load("join/mail", renderMail, mailMessage),
         load("join/usage", renderUsage, usageMessage),
       ] : []),
-      ...(owner ? [load("join/admins", renderAdmins, accountsMessage)] : []),
+      ...(owner ? [load("join/admins", renderAdmins, accountsMessage), loadLogs()] : []),
     ]);
     for (const button of buttons) button.disabled = false;
   }
@@ -534,6 +569,22 @@
     $("me-name").textContent = me.username;
     $("me-role").textContent = `${roleLabels[me.role]} 권한으로 ${roleDetails[me.role]}`;
     $("username-dialog").querySelector("input").defaultValue = me.username;
+  }
+
+  // 계정마다 처음 로그인했을 때 한 번만 보여 줍니다.
+  function showWelcome(me) {
+    const guide = [
+      ["지원서", manager ? "지원서를 팀별로 보고, 모집을 열거나 닫을 수 있어요." : "들어온 지원서를 팀별로 볼 수 있어요."],
+      manager && ["스폰서", "로고와 회사 이름, 웹사이트, 순서를 바꿀 수 있어요."],
+      manager && ["사이트 정보", "사이트에 나오는 이메일, 인스타그램, 유튜브, 주소를 바꿀 수 있어요."],
+      manager && ["사이트 관리", owner ? "사용량을 보고, 확인 메일과 관리자 계정을 관리할 수 있어요." : "사용량과 확인 메일 연결 상태를 볼 수 있어요."],
+      ["마이페이지", "내 아이디와 비밀번호를 바꿀 수 있어요."],
+    ].filter(Boolean);
+    $("welcome-title").textContent = `${me.username}님, 반가워요!`;
+    $("welcome-intro").textContent = `ALTIS 운영자 페이지예요. ${roleLabels[me.role]} 권한으로 이런 일을 할 수 있어요.`;
+    $("welcome-guide").replaceChildren(...guide.map(([name, text]) => el("div", {}, el("dt", { textContent: name }), el("dd", { textContent: text }))));
+    $("welcome-log").textContent = `여럿이 함께 쓰는 곳이라, 누가 무엇을 바꿨는지는 모두 로그로 남아요. 혹시 실수하더라도 무엇이 바뀌었는지 찾을 수 있으니 편하게 써 주세요. ${owner ? "로그는 사이트 관리 맨 아래에 있어요." : "로그는 최고 관리자만 볼 수 있어요."}`;
+    $("welcome-dialog").showModal();
   }
 
   async function showAdmin() {
@@ -554,6 +605,7 @@
     loginPanel.hidden = true;
     adminPanel.hidden = false;
     showView();
+    if (me.first) showWelcome(me);
     // 차트가 그려지면 아래 내용이 밀리므로 주소가 가리키는 자리를 다시 맞춥니다.
     loadAll().then(() => showView());
   }
@@ -596,15 +648,20 @@
     showMessage($("me-message"), "비밀번호를 바꿨어요. 다음 로그인부터 새 비밀번호를 쓰면 돼요.");
   });
 
-  onDialogSubmit("info-dialog", "저장하고 있어요.", async (values) => {
-    renderInfo(await api("join/site-info", { method: "PUT", body: JSON.stringify(values) }));
-    showMessage($("info-message"), "저장했어요. 사이트에는 바로 나와요.");
+  onDialogSubmit("info-dialog", "저장하고 있어요.", async ({ value }) => {
+    renderInfo(await api("join/site-info", { method: "PUT", body: JSON.stringify({ [infoField]: value }) }));
+    showMessage($("info-message"), `${INFO_FIELDS[infoField].label} 항목을 저장했어요. 사이트에는 바로 나와요.`);
   });
 
   onDialogSubmit("mail-dialog", "시험 메일을 보내고 있어요.", async (values) => {
     const result = await api("join/mail", { method: "PUT", body: JSON.stringify(values) });
     renderMail(result);
     showMessage(mailMessage, `연결했어요. ${result.address} 받은편지함에서 시험 메일을 확인해 주세요.`);
+  });
+
+  // 저장하지 못해도 다음 로그인에 한 번 더 뜰 뿐이라 따로 알리지 않습니다.
+  $("welcome-dialog").addEventListener("close", () => {
+    if (!adminPanel.hidden) api("join/me/welcome", { method: "PUT" }).catch(() => {});
   });
 
   const roleSelect = $("account-dialog").querySelector("select");
@@ -614,6 +671,12 @@
   for (const button of document.querySelectorAll("[data-dialog]")) button.addEventListener("click", () => {
     openDialog($(button.dataset.dialog));
     describeRole();
+  });
+  $("logs-more").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    await load(`join/logs?before=${button.dataset.before}`, (page) => renderLogs(page, true), $("logs-message"));
+    button.disabled = false;
   });
   $("sponsor-add").addEventListener("click", () => {
     $("sponsor-create").replaceChildren(sponsorForm(null, sponsorCount + 1, sponsorCount + 1));
