@@ -37,9 +37,8 @@
     .done { position: relative; display: grid; place-items: center; min-height: max(680px, calc(100svh - 82px)); padding: 32px var(--ds-gutter) 120px; overflow: hidden; }
     .done .stars { position: absolute; inset: 0; width: 100%; height: 100%; animation: appear-in .8s both; }
     .done-copy { position: relative; display: grid; justify-items: center; gap: 14px; text-align: center; word-break: keep-all; }
-    /* 로켓은 join-stars.js가 그리고, 올라가는 움직임만 여기서 맡습니다. --h는 로켓 몸체 높이이고 불꽃이 그 아래로 이어집니다. */
-    .flight { --h: clamp(400px, 68svh, 620px); position: absolute; top: 0; left: 50%; width: calc(var(--h) * .54); height: calc(var(--h) * 1.96); visibility: hidden; pointer-events: none; }
-    .flight.go { animation: lift 2.9s cubic-bezier(.3, .16, .7, .8) both; }
+    .flight { position: absolute; top: 0; left: 50%; width: 76px; pointer-events: none; fill: var(--ds-text); animation: lift 2.2s .1s cubic-bezier(.45, .15, .75, .8) both; }
+    .flight .flame { transform-origin: 32px 91px; animation: burn .14s ease-in-out infinite alternate; }
     .horizon { position: absolute; top: calc(100% - 92px); left: 50%; width: max(1500px, 170vw); aspect-ratio: 1; border-top: 1.5px solid rgba(240, 239, 234, .5); border-radius: 50%; background: #101414; box-shadow: 0 -14px 60px rgba(200, 212, 214, .1); transform: translateX(-50%); animation: sink 2.1s cubic-bezier(.3, .55, .15, 1) both; }
     .done h1 { margin: 0; font-size: clamp(28px, 3.6vw, 38px); line-height: 1.35; outline: none; }
     .done p { margin: 0; color: var(--ds-body); font-size: 16px; line-height: 1.85; }
@@ -50,9 +49,10 @@
     .done p a { color: var(--ds-text); text-underline-offset: 3px; }
     .done .btn { margin-top: 14px; }
     .done strong { color: var(--ds-text); font-weight: 500; overflow-wrap: anywhere; }
-    .done-copy > * { animation: appear .8s 2.65s cubic-bezier(.2, .7, .3, 1) both; }
-    .done-copy > h1 { animation-delay: 2.4s; }
-    @keyframes lift { from { visibility: visible; transform: translate(-50%, calc(100svh - 90px)); } to { visibility: hidden; transform: translate(-50%, -100%); } }
+    .done-copy > * { animation: appear .8s 2s cubic-bezier(.2, .7, .3, 1) both; }
+    .done-copy > h1 { animation-delay: 1.75s; }
+    @keyframes lift { from { visibility: visible; transform: translate(-50%, calc(100svh - 82px)); } to { visibility: hidden; transform: translate(-50%, -100%); } }
+    @keyframes burn { from { transform: scaleY(.8); } }
     @keyframes sink { from { transform: translate(-50%, -150px); } }
     @keyframes appear-in { from { opacity: 0; } }
     @keyframes appear { from { opacity: 0; transform: translateY(14px); } }
@@ -265,7 +265,13 @@
     <section class="done" id="apply-done" hidden>
       <canvas class="stars" aria-hidden="true"></canvas>
       <div class="horizon" aria-hidden="true"></div>
-      <canvas class="flight" aria-hidden="true"></canvas>
+      <svg class="flight" viewBox="0 0 64 300" aria-hidden="true">
+        <linearGradient id="trail" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f0efea" stop-opacity=".45" /><stop offset="1" stop-color="#f0efea" stop-opacity="0" /></linearGradient>
+        <path fill="url(#trail)" d="M31 128h2v172h-2zM8 112h1.500v110H8zM54.500 112H56v110h-1.500z" />
+        <path class="flame" fill="#e98a63" d="M24 91h16c0 16-3 30-8 42-5-12-8-26-8-42Z" />
+        <path fill-rule="evenodd" d="M32 0c13 13 18 30 18 50 0 15-3 27-7 36H21c-4-9-7-21-7-36C14 30 19 13 32 0Zm0 36a8 8 0 1 0 0 16 8 8 0 0 0 0-16Z" />
+        <path d="M13 58C5 64 1 73 1 86v12l17-11c-3-9-5-18-5-29ZM51 58c8 6 12 15 12 28v12L46 87c3-9 5-18 5-29Z" />
+      </svg>
       <div class="done-copy">
         <h1 id="done-title" tabindex="-1">지원해 주셔서 감사합니다</h1>
         <p class="done-wish">알티스와 함께 높은 곳에서 밝게 빛날 여정을 만들어 가길 바랍니다.</p>
@@ -292,8 +298,8 @@
     </div>
   </footer>
 
-  <script src="join-stars.js?v=20270103-2"></script>
-  <script src="join-application.js?v=20270103-6"></script>
+  <script src="join-stars.js?v=20270103-3"></script>
+  <script src="join-application.js?v=20270103-7"></script>
   <script src="common-layout.js?v=20261025-vehicles1"></script>
 </body>
 </html>
