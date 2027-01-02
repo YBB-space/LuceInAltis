@@ -4,6 +4,7 @@ import { adminIrons, publicIrons } from "./irons.js";
 import { indexItems, search } from "./search.js";
 import { cloudflareUsage } from "./cloudflare-analytics.js";
 import { adminMail, mailReady, sendReceivedMail } from "./mail.js";
+import { adminSponsors, publicSponsors } from "./sponsors.js";
 
 const SESSION_SECONDS = 60 * 60 * 12;
 const JOIN_SESSION_SECONDS = 60 * 60 * 8;
@@ -56,13 +57,13 @@ async function ensureInitialJoinAdmin(env) {
   if (!username || password.length < 12) throw new HttpError(503, "초기 관리자 계정을 Cloudflare 비밀값에 설정해 주세요.");
   const salt = randomSalt();
   const passwordHash = await hashJoinPassword(password, salt);
-  await env.DB.prepare("INSERT OR IGNORE INTO join_admins (username, password_salt, password_hash) VALUES (?, ?, ?)").bind(username, salt, passwordHash).run();
+  await env.DB.prepare("INSERT OR IGNORE INTO join_admins (username, password_salt, password_hash, role) VALUES (?, ?, ?, 'owner')").bind(username, salt, passwordHash).run();
 }
 
 async function joinAdminFromRequest(request, env) {
   const match = /^Bearer (\d+)\.(\d+)\.([0-9a-f]{64})$/.exec(request.headers.get("Authorization") || "");
   if (!match || Number(match[2]) * 1000 < Date.now()) return null;
-  const admin = await env.DB.prepare("SELECT id, username, password_hash FROM join_admins WHERE id = ?").bind(Number(match[1])).first();
+  const admin = await env.DB.prepare("SELECT id, username, role, password_hash FROM join_admins WHERE id = ?").bind(Number(match[1])).first();
   if (!admin) return null;
   const expected = await sign(admin.password_hash, `join:${admin.id}:${match[2]}`);
   return await sameText(match[3], expected) ? admin : null;
@@ -86,6 +87,11 @@ function parseJoinPassword(value) {
   return password;
 }
 
+function parseJoinRole(value) {
+  if (value !== "owner" && value !== "lead") throw new HttpError(400, "권한을 선택해 주세요.");
+  return value;
+}
+
 async function handleJoinAdmin(request, env, url) {
   if (url.pathname === "/api/join/login" && request.method === "POST") {
     await limit(env.LOGIN_LIMIT, request);
@@ -100,33 +106,49 @@ async function handleJoinAdmin(request, env, url) {
   }
 
   const admin = await requireJoinAdmin(request, env);
+  if (url.pathname === "/api/join/me" && request.method === "GET") return json({ username: admin.username, role: admin.role });
+  // 팀장은 지원서를 보기만 합니다. 나머지는 모두 최고 관리자만 할 수 있습니다.
+  const viewing = url.pathname === "/api/applications" && request.method === "GET";
+  if (admin.role !== "owner" && !viewing) throw new HttpError(403, "최고 관리자만 할 수 있어요.");
   if (url.pathname === "/api/join/usage" && request.method === "GET") {
     const applicationsToday = await env.DB.prepare("SELECT COUNT(*) AS count FROM applications WHERE date(submitted_at) = date('now')").first("count");
     return json({ ai: await aiUsage(env.DB), applications_today: Number(applicationsToday) || 0, cloudflare: await cloudflareUsage(env) });
   }
   if (url.pathname === "/api/join/mail") return adminMail(request, env);
+  const sponsors = await adminSponsors(request, env, url);
+  if (sponsors) return sponsors;
   if (url.pathname === "/api/join/admins" && request.method === "GET") {
-    const { results } = await env.DB.prepare("SELECT id, username, created_at FROM join_admins ORDER BY id").all();
+    const { results } = await env.DB.prepare("SELECT id, username, role, created_at FROM join_admins ORDER BY id").all();
     return json(results.map((row) => ({ ...row, current: row.id === admin.id })));
   }
   if (url.pathname === "/api/join/admins" && request.method === "POST") {
     const body = await readBody(request);
     const username = parseJoinUsername(body.username);
     const password = parseJoinPassword(body.password);
+    const role = parseJoinRole(body.role);
     const salt = randomSalt();
     const hash = await hashJoinPassword(password, salt);
     try {
-      const created = await env.DB.prepare("INSERT INTO join_admins (username, password_salt, password_hash) VALUES (?, ?, ?) RETURNING id, username, created_at")
-        .bind(username, salt, hash).first();
+      const created = await env.DB.prepare("INSERT INTO join_admins (username, password_salt, password_hash, role) VALUES (?, ?, ?, ?) RETURNING id, username, role, created_at")
+        .bind(username, salt, hash, role).first();
       return json(created, 201);
     } catch (error) {
       if (String(error?.message || "").includes("UNIQUE")) throw new HttpError(409, "이미 사용 중인 관리자 아이디예요.");
       throw error;
     }
   }
-  const remove = /^\/api\/join\/admins\/(\d+)$/.exec(url.pathname);
-  if (remove && request.method === "DELETE") {
-    const id = Number(remove[1]);
+  const account = /^\/api\/join\/admins\/(\d+)$/.exec(url.pathname);
+  if (account && request.method === "PUT") {
+    const id = Number(account[1]);
+    // 내 권한은 못 내리게 해서 최고 관리자가 항상 한 명은 남습니다.
+    if (id === admin.id) throw new HttpError(400, "현재 로그인한 계정의 권한은 바꿀 수 없어요.");
+    const role = parseJoinRole((await readBody(request)).role);
+    const result = await env.DB.prepare("UPDATE join_admins SET role = ? WHERE id = ? RETURNING id").bind(role, id).first();
+    if (!result) throw new HttpError(404, "관리자 계정을 찾을 수 없어요.");
+    return json({ ok: true });
+  }
+  if (account && request.method === "DELETE") {
+    const id = Number(account[1]);
     if (id === admin.id) throw new HttpError(400, "현재 로그인한 계정은 여기서 삭제할 수 없어요.");
     const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM join_admins").first("count");
     if (Number(count) <= 1) throw new HttpError(400, "관리자 계정은 최소 한 개가 필요해요.");
@@ -193,7 +215,7 @@ async function createApplication(request, env, ctx) {
     .bind(name, gender, gender === "male" ? militaryStatus : "", studentId, phone, email, track, introduction, motivation, desiredActivities)
     .first();
   const mail = await mailReady(env).catch(() => false);
-  if (mail) ctx.waitUntil(sendReceivedMail(env, row.id, email, track));
+  if (mail) ctx.waitUntil(sendReceivedMail(env, new URL(request.url).origin, row.id, email, track));
   return json({ ok: true, id: row.id, submitted_at: row.submitted_at, mail }, 201);
 }
 
@@ -291,6 +313,9 @@ async function handleApi(request, env, ctx, url) {
     await limit(env.LOG_LIMIT, request);
     return addUseLog(request, env);
   }
+
+  const sponsors = await publicSponsors(request, env, url);
+  if (sponsors) return sponsors;
 
   const iron = await publicIrons(request, env, url.pathname);
   if (iron) return iron;

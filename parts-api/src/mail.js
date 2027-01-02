@@ -2,6 +2,7 @@ import { take } from "./budget.js";
 import { HttpError, json, limit, readBody } from "./http.js";
 import { receivedMail } from "./mail-template.js";
 import { MailLoginError, isPlainAddress, sendGmail } from "./smtp.js";
+import { listSponsors } from "./sponsors.js";
 
 // 개인 Gmail은 하루 500통까지 보낼 수 있어서 여유를 두고 300통에서 멈춥니다.
 const MAX_MAILS_A_DAY = 300;
@@ -36,15 +37,24 @@ export async function mailReady(env) {
   return !!env.MAIL_ENCRYPTION_KEY && !!(await readSender(env));
 }
 
+// 스폰서 목록을 읽지 못해도 메일은 보냅니다. 그때는 스폰서 부분만 빠집니다.
+async function writeMail(env, origin, track) {
+  const sponsors = await listSponsors(env, origin).catch((error) => {
+    console.error("스폰서 목록 실패", error);
+    return [];
+  });
+  return receivedMail(track, sponsors);
+}
+
 // 메일이 실패해도 지원서 접수에는 영향을 주지 않습니다. 결과는 지원서에 남겨 운영자 페이지에 보여 줍니다.
-export async function sendReceivedMail(env, id, to, track) {
+export async function sendReceivedMail(env, origin, id, to, track) {
   let status = "failed";
   try {
     const sender = env.MAIL_ENCRYPTION_KEY ? await readSender(env) : null;
     if (!sender) return;
     if (!(await take(env.DB, "mail", 1, MAX_MAILS_A_DAY))) throw new Error("오늘 보낼 수 있는 메일을 다 보냈습니다.");
     const password = await decrypt(env, sender.mail_address, sender.mail_password);
-    await sendGmail(env, { user: sender.mail_address, password, to, ...receivedMail(track) });
+    await sendGmail(env, { user: sender.mail_address, password, to, ...(await writeMail(env, origin, track)) });
     status = "sent";
   } catch (error) {
     console.error("접수 확인 메일 실패", error);
@@ -69,7 +79,7 @@ export async function adminMail(request, env) {
   if (!/^[A-Za-z]{16}$/.test(password)) throw new HttpError(400, "앱 비밀번호는 영문 16자예요. Gmail 로그인 비밀번호가 아니라 앱 비밀번호를 넣어 주세요.");
   // 저장하기 전에 그 주소로 지원자가 받을 메일을 그대로 보내 봅니다. 안 되는 설정은 저장하지 않습니다.
   try {
-    const sample = receivedMail("avionics");
+    const sample = await writeMail(env, new URL(request.url).origin, "avionics");
     await sendGmail(env, { user: address, password, to: address, ...sample, subject: `[시험] ${sample.subject}` });
   } catch (error) {
     console.error("시험 메일 실패", error);

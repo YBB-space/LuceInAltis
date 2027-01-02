@@ -13,10 +13,12 @@
   const accountsMessage = $("accounts-message");
   const mailMessage = $("mail-message");
   const mailForm = $("mail-form");
+  const sponsorsMessage = $("sponsors-message");
   const records = $("application-records");
   const accounts = $("admin-accounts");
   const toggleRecruitment = $("toggle-recruitment");
-  const VIEWS = ["applications", "mail", "usage", "accounts"];
+  const roleLabels = { owner: "최고 관리자", lead: "팀장" };
+  const VIEWS = ["applications", "mail", "sponsors", "usage", "accounts"];
   const genderLabels = { male: "남성", female: "여성", undisclosed: "응답하지 않음" };
   const militaryLabels = { completed: "복무 완료", not_served: "미복무 / 입영 예정", serving: "복무 중", exempt: "면제", prefer_not_to_say: "응답하지 않음" };
   const trackLabels = { avionics: "에비오닉스", airframe: "동체", mission: "미션" };
@@ -25,6 +27,7 @@
   let applications = [];
   let filter = "all";
   let recruitmentOpen = false;
+  let owner = false;
 
   const format = (value) => Math.round(Number(value) || 0).toLocaleString("ko-KR");
   // D1은 "2027-01-02 15:04:39"처럼 시간대 표시 없이 UTC로 저장합니다.
@@ -71,7 +74,8 @@
 
   /* 메뉴 */
   function showView(moveFocus = false) {
-    const current = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : VIEWS[0];
+    const views = owner ? VIEWS : VIEWS.slice(0, 1);
+    const current = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : VIEWS[0];
     for (const view of VIEWS) $(`view-${view}`).hidden = view !== current;
     for (const link of document.querySelectorAll(".menu a")) {
       if (link.hash === `#${current}`) link.setAttribute("aria-current", "page");
@@ -125,7 +129,7 @@
       essay("자기소개", application.introduction),
       essay("지원동기", application.motivation),
       essay("희망 활동", application.desired_activities),
-      remove);
+      ...(owner ? [remove] : []));
     toggle.addEventListener("click", () => {
       const open = detail.hidden;
       detail.hidden = !open;
@@ -167,6 +171,102 @@
     $("mail-detail").textContent = address ? "지원서가 접수되면 이 주소에서 지원자에게 확인 메일을 보내요." : "지원서는 접수되지만 확인 메일은 보내지 않아요.";
     $("mail-form-title").textContent = address ? "보내는 Gmail 바꾸기" : "Gmail 연결";
     $("mail-disconnect").hidden = !address;
+  }
+
+  /* 스폰서 */
+  function renderSponsors(sponsors) {
+    $("sponsor-records").replaceChildren(...(sponsors.length
+      ? sponsors.map((sponsor, index) => {
+        const detail = el("div", { className: "record-detail", id: `sponsor-${sponsor.id}`, hidden: true });
+        const toggle = el("button", { type: "button", className: "record-toggle sponsor-toggle" },
+          el("span", { className: "order", textContent: index + 1 }),
+          el("img", { src: sponsor.logo, alt: "" }),
+          el("strong", { textContent: sponsor.name }),
+          el("span", { className: "link", textContent: sponsor.url.replace(/^https?:\/\/(www\.)?|\/$/g, "") }));
+        toggle.setAttribute("aria-controls", detail.id);
+        toggle.setAttribute("aria-expanded", "false");
+        toggle.addEventListener("click", () => {
+          detail.hidden = !detail.hidden;
+          toggle.setAttribute("aria-expanded", String(!detail.hidden));
+          if (!detail.hidden) detail.replaceChildren(sponsorForm(sponsor, index + 1, sponsors.length));
+        });
+        return el("article", { className: "record" }, toggle, detail);
+      })
+      : [el("p", { className: "empty", textContent: "등록된 스폰서가 없어요. 사이트와 메일에서 스폰서 영역을 숨기고 있어요." })]));
+    $("sponsor-create").replaceChildren(sponsorForm(null, sponsors.length + 1, sponsors.length + 1));
+  }
+
+  // sponsor가 없으면 새로 추가하는 폼입니다.
+  function sponsorForm(sponsor, position, last) {
+    const fileId = `logo-${sponsor?.id || "new"}`;
+    let images = null;
+    const frame = el("div", { className: "logo-frame" }, sponsor ? el("img", { src: sponsor.logo, alt: "지금 로고" }) : "로고 미리보기");
+    const file = el("input", { type: "file", id: fileId, accept: "image/png,image/jpeg,image/webp,image/svg+xml" });
+    const name = el("input", { name: "name", type: "text", maxLength: 60, required: true, autocomplete: "off", value: sponsor?.name || "" });
+    const url = el("input", { name: "url", type: "text", inputMode: "url", maxLength: 300, autocomplete: "off", placeholder: "example.com", value: sponsor?.url || "" });
+    const order = el("input", { name: "position", type: "number", min: 1, max: last, step: 1, required: true, value: position });
+    const message = el("p", { className: "message wide" });
+    message.setAttribute("role", "status");
+    const save = el("button", { type: "submit", className: "primary", textContent: sponsor ? "저장" : "추가" });
+    const actions = el("div", { className: "sponsor-actions wide" }, save);
+    const form = el("form", { className: "sponsor-form" },
+      el("div", { className: "logo-field wide" }, frame, el("div", {}, file, el("label", { htmlFor: fileId, textContent: sponsor ? "로고 바꾸기" : "로고 고르기" }),
+        el("p", { className: "note", textContent: "PNG, JPG, WebP, SVG. 배경은 자동으로 지워요." }))),
+      el("label", {}, "회사 이름", name),
+      el("label", { className: "link" }, "웹사이트 주소", url),
+      el("label", {}, `우선순위 (1~${last})`, order),
+      message, actions);
+
+    // 저장이나 삭제가 끝나면 목록을 다시 그리므로 이 폼은 사라집니다. 결과는 목록 위에 알립니다.
+    async function send(path, options, done) {
+      const buttons = form.querySelectorAll("button");
+      for (const button of buttons) button.disabled = true;
+      showMessage(message, "처리하고 있어요.");
+      try {
+        renderSponsors(await api(path, options));
+        showMessage(sponsorsMessage, done);
+        $("sponsors-heading").focus();
+      } catch (error) {
+        showMessage(message, error.message, true);
+        for (const button of buttons) button.disabled = false;
+      }
+    }
+
+    file.addEventListener("change", async () => {
+      if (!file.files[0]) return;
+      save.disabled = true;
+      showMessage(message, "로고를 다듬고 있어요.");
+      try {
+        images = await altisLogo(file.files[0]);
+        frame.replaceChildren(el("img", { src: images.preview, alt: "고른 로고" }));
+        showMessage(message, "");
+      } catch (error) {
+        showMessage(message, error.message, true);
+      } finally {
+        file.value = "";
+        save.disabled = false;
+      }
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!sponsor && !images) {
+        showMessage(message, "로고를 골라 주세요.", true);
+        file.focus();
+        return;
+      }
+      const body = { name: name.value, url: url.value, position: Number(order.value), ...(images && { logo: images.logo, mail_logo: images.mail_logo }) };
+      send(`join/sponsors${sponsor ? `/${sponsor.id}` : ""}`, { method: sponsor ? "PUT" : "POST", body: JSON.stringify(body) }, `${name.value.trim()} ${sponsor ? "정보를 저장했어요." : "스폰서를 추가했어요."}`);
+    });
+
+    if (sponsor) {
+      const remove = el("button", { type: "button", className: "danger", textContent: "스폰서 삭제" });
+      remove.addEventListener("click", () => {
+        if (confirm(`${sponsor.name}을(를) 스폰서에서 삭제할까요? 삭제한 로고는 복구할 수 없어요.`)) send(`join/sponsors/${sponsor.id}`, { method: "DELETE" }, `${sponsor.name} 스폰서를 삭제했어요.`);
+      });
+      actions.append(remove);
+    }
+    return form;
   }
 
   /* 사용량 */
@@ -220,13 +320,10 @@
 
   /* 관리자 계정 */
   function renderAdmins(adminList) {
-    const me = adminList.find((item) => item.current);
-    $("current-admin").hidden = !me;
-    $("current-admin").textContent = me ? me.username : "";
     accounts.replaceChildren(...adminList.map((item) => {
       const created = item.created_at ? `${utcDate(item.created_at).toLocaleDateString("ko-KR")} 추가` : "";
       const row = el("div", { className: "account-row" },
-        el("div", {}, item.username, el("small", { textContent: [item.current ? "현재 로그인한 계정" : "", created].filter(Boolean).join(" · ") })));
+        el("div", {}, item.username, el("small", { textContent: [item.current ? `${roleLabels[item.role]} · 현재 로그인한 계정` : "", created].filter(Boolean).join(" · ") })));
       if (!item.current) {
         const remove = el("button", { type: "button", className: "danger", textContent: "삭제" });
         remove.setAttribute("aria-label", `${item.username} 계정 삭제`);
@@ -242,7 +339,22 @@
             remove.disabled = false;
           }
         });
-        row.append(remove);
+        const role = el("select", {}, ...Object.entries(roleLabels).map(([value, text]) => el("option", { value, textContent: text })));
+        role.value = item.role;
+        role.setAttribute("aria-label", `${item.username} 권한`);
+        role.addEventListener("change", async () => {
+          role.disabled = true;
+          try {
+            await api(`join/admins/${item.id}`, { method: "PUT", body: JSON.stringify({ role: role.value }) });
+            item.role = role.value;
+            showMessage(accountsMessage, `${item.username} 계정을 ${roleLabels[item.role]} 권한으로 바꿨어요.`);
+          } catch (error) {
+            role.value = item.role;
+            showMessage(accountsMessage, error.message, true);
+          }
+          role.disabled = false;
+        });
+        row.append(el("div", { className: "account-tools" }, role, remove));
       }
       return row;
     }));
@@ -259,19 +371,34 @@
 
   async function loadAll() {
     const buttons = document.querySelectorAll("[data-refresh]");
-    for (const target of [adminMessage, mailMessage, usageMessage, accountsMessage]) showMessage(target, "");
+    for (const target of [adminMessage, mailMessage, sponsorsMessage, usageMessage, accountsMessage]) showMessage(target, "");
     for (const button of buttons) button.disabled = true;
     await Promise.all([
       load("applications", (list) => { applications = list; renderApplications(); }, adminMessage),
       load("recruitment", (result) => renderRecruitment(result.open), adminMessage),
-      load("join/mail", renderMail, mailMessage),
-      load("join/usage", renderUsage, usageMessage),
-      load("join/admins", renderAdmins, accountsMessage),
+      ...(owner ? [
+        load("join/mail", renderMail, mailMessage),
+        load("sponsors", renderSponsors, sponsorsMessage),
+        load("join/usage", renderUsage, usageMessage),
+        load("join/admins", renderAdmins, accountsMessage),
+      ] : []),
     ]);
     for (const button of buttons) button.disabled = false;
   }
 
-  function showAdmin() {
+  async function showAdmin() {
+    let me;
+    try {
+      me = await api("join/me");
+    } catch (error) {
+      // 로그인이 만료됐으면 api()가 이미 안내를 띄웠습니다.
+      if (sessionStorage.getItem(TOKEN_KEY)) showMessage(loginMessage, error.message, true);
+      return;
+    }
+    owner = me.role === "owner";
+    for (const node of document.querySelectorAll("[data-owner]")) node.hidden = !owner;
+    $("current-admin").hidden = false;
+    $("current-admin").replaceChildren(me.username, el("small", { textContent: roleLabels[me.role] }));
     loginPanel.hidden = true;
     adminPanel.hidden = false;
     showView();
@@ -288,7 +415,7 @@
       sessionStorage.setItem(TOKEN_KEY, result.token);
       loginForm.reset();
       showMessage(loginMessage, "");
-      showAdmin();
+      await showAdmin();
     } catch (error) {
       showMessage(loginMessage, error.message, true);
     } finally {
@@ -303,9 +430,9 @@
     button.disabled = true;
     showMessage(accountsMessage, "계정을 추가하고 있어요.");
     try {
-      const created = await api("join/admins", { method: "POST", body: JSON.stringify({ username: form.elements.username.value, password: form.elements.password.value }) });
+      const created = await api("join/admins", { method: "POST", body: JSON.stringify({ username: form.elements.username.value, password: form.elements.password.value, role: form.elements.role.value }) });
       form.reset();
-      showMessage(accountsMessage, `${created.username} 계정을 추가했어요.`);
+      showMessage(accountsMessage, `${created.username} 계정을 ${roleLabels[created.role]} 권한으로 추가했어요.`);
       renderAdmins(await api("join/admins"));
     } catch (error) {
       showMessage(accountsMessage, error.message, true);
