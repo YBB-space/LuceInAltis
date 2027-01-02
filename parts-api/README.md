@@ -22,15 +22,21 @@
 
 운영자 기능의 첫 관리자 계정은 D1에 계정이 없을 때 `JOIN_ADMIN_USERNAME`과 `JOIN_ADMIN_PASSWORD` Worker secrets로 한 번 생성합니다. 둘 다 Cloudflare에 secret으로 등록한 다음 migration과 Worker를 배포하세요. 초기 비밀번호는 12자 이상이어야 하며 저장소에 적지 않습니다. 첫 로그인 뒤에는 `/admin.html`의 **관리자 계정** 영역에서 아이디와 12자 이상 비밀번호를 가진 추가 계정을 만들 수 있습니다. 현재 로그인한 계정이나 마지막 관리자 계정은 삭제할 수 없습니다.
 
+권한은 두 단계입니다(`join_admins.role`). 최고 관리자(`owner`)는 모든 메뉴를 쓰고, 팀장(`lead`)은 지원서를 보기만 합니다. 지원서 삭제, 모집 열고 닫기, 확인 메일, 스폰서, 사용량, 계정 관리는 서버가 최고 관리자인지 확인합니다. 자기 권한은 바꿀 수 없어서 최고 관리자가 항상 한 명은 남습니다.
+
 ```sh
 npx wrangler secret put JOIN_ADMIN_USERNAME
 npx wrangler secret put JOIN_ADMIN_PASSWORD
 npm run deploy
 ```
 
+### 스폰서
+
+스폰서 로고, 회사 이름, 웹사이트 주소, 우선순위는 `/admin.html`의 **스폰서** 메뉴에서 바꿉니다(`src/sponsors.js`, D1 `sponsors`). 공개 목록은 `/api/sponsors`이고, 홈과 스폰서 페이지는 `sponsor-logos.js`가 개수에 맞춰 줄과 로고 크기를 정합니다. 목록을 받지 못하면 HTML에 적힌 기본 로고가 그대로 보입니다. 로고는 올릴 때 브라우저가 배경을 지우고 PNG로 줄여(`admin-logo.js`) 사이트용과 메일용 두 장을 D1에 저장합니다. 삭제한 스폰서의 로고는 이미 보낸 메일에서도 보이지 않습니다.
+
 ### 접수 확인 메일
 
-지원서가 저장되면 `src/mail.js`가 Gmail SMTP(`src/smtp.js`)로 지원자에게 확인 메일을 보냅니다. 보내는 Gmail 주소와 앱 비밀번호는 `/admin.html`의 **확인 메일** 메뉴에서 바꿉니다. 메일 디자인은 `src/mail-template.js`, 사진과 로고는 사이트의 `assets/images/email/`에 있습니다. 저장하기 전에 그 주소로 같은 메일을 시험 발송해 확인하고, 앱 비밀번호는 암호화해서 D1 `settings`에 둡니다. 연결하지 않으면 메일 없이 접수만 합니다. 하루 300통까지 보내며, 결과는 지원서 상세에 표시됩니다.
+지원서가 저장되면 `src/mail.js`가 Gmail SMTP(`src/smtp.js`)로 지원자에게 확인 메일을 보냅니다. 보내는 Gmail 주소와 앱 비밀번호는 `/admin.html`의 **확인 메일** 메뉴에서 바꿉니다. 메일 디자인은 `src/mail-template.js`, 사진과 로고는 사이트의 `assets/images/email/`에 있고, 스폰서 로고는 스폰서 메뉴를 따릅니다. 저장하기 전에 그 주소로 같은 메일을 시험 발송해 확인하고, 앱 비밀번호는 암호화해서 D1 `settings`에 둡니다. 연결하지 않으면 메일 없이 접수만 합니다. 하루 300통까지 보내며, 결과는 지원서 상세에 표시됩니다.
 
 암호화 열쇠는 `npx wrangler secret put MAIL_ENCRYPTION_KEY`로 등록합니다(무작위로 만든 긴 값). 이 값을 바꾸면 저장된 앱 비밀번호를 읽을 수 없으므로 Gmail을 다시 연결해야 합니다.
 

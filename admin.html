@@ -29,10 +29,11 @@
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     [hidden] { display: none !important; }
 
-    input, button { font: inherit; color: var(--text); border: 1px solid var(--line); border-radius: 3px; }
+    input, button, select { font: inherit; color: var(--text); border: 1px solid var(--line); border-radius: 3px; }
     input { width: 100%; min-height: 48px; padding: 11px 14px; background: var(--surface); }
     button { min-height: 44px; padding: 9px 14px; background: transparent; cursor: pointer; }
-    button:hover, input:hover { border-color: var(--muted); }
+    select { min-height: 44px; padding: 8px 12px; background: var(--surface); cursor: pointer; }
+    button:hover, input:hover, select:hover { border-color: var(--muted); }
     button:disabled { opacity: .5; cursor: wait; }
     button.primary { min-height: 48px; padding-inline: 20px; background: #e5e2da; border-color: #e5e2da; color: #111; font-weight: 500; }
     button.primary:hover { background: #fff; border-color: #fff; }
@@ -62,6 +63,7 @@
     .sidebar-foot a, .sidebar-foot button { display: flex; align-items: center; min-height: 40px; padding: 6px 12px; border: 0; color: var(--muted); font-size: 13px; text-align: left; text-decoration: none; }
     .sidebar-foot a:hover, .sidebar-foot button:hover { color: var(--text); }
     .who { padding: 12px 12px 4px; border-top: 1px solid var(--line-soft); margin-top: 8px; color: var(--body); font-size: 13px; overflow-wrap: anywhere; }
+    .who small { display: block; color: var(--muted); font-size: 12px; }
 
     .content { min-width: 0; padding: 44px 48px 88px; }
     .view { display: grid; gap: 28px; }
@@ -95,6 +97,24 @@
     .danger { justify-self: start; color: var(--error); font-size: 13px; }
     .empty { padding: 28px 0; color: var(--muted); }
 
+    /* 스폰서 */
+    .sponsor-toggle { grid-template-columns: 14px 24px 132px minmax(0, 1fr) minmax(0, 1.2fr); min-height: 76px; }
+    .sponsor-toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sponsor-toggle .order { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .sponsor-toggle img { display: block; width: auto; height: auto; max-width: 120px; max-height: 42px; filter: brightness(0) invert(1); }
+    .sponsor-form { display: grid; grid-template-columns: 1.1fr 1.5fr 110px; gap: 16px 12px; max-width: 760px; }
+    .sponsor-form .wide { grid-column: 1 / -1; }
+    .logo-field { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+    .logo-field > div:last-child { display: grid; justify-items: start; gap: 8px; }
+    .logo-frame { display: grid; place-items: center; width: 208px; height: 96px; border: 1px dashed var(--line); border-radius: 3px; color: var(--muted); font-size: 13px; }
+    .logo-frame img { display: block; max-width: 168px; max-height: 64px; filter: brightness(0) invert(1); transition: filter .2s; }
+    .logo-frame:hover img { filter: none; }
+    .logo-field input { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; opacity: 0; }
+    .logo-field label { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 3px; color: var(--text); font-size: 14px; cursor: pointer; }
+    .logo-field label:hover { border-color: var(--muted); }
+    .logo-field input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .sponsor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+
     /* 사용량 */
     .notice { display: grid; gap: 6px; padding: 18px 20px; border-radius: 6px; background: var(--surface); }
     .notice p { max-width: 68ch; color: var(--body); font-size: 13px; }
@@ -112,18 +132,21 @@
     .note { max-width: 72ch; color: var(--muted); font-size: 13px; }
 
     /* 관리자 계정 */
-    .account-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 12px; }
+    .account-form { display: flex; align-items: end; gap: 12px; }
+    .account-form label { flex: 1 1 0; min-width: 0; }
     .account-list { border-top: 1px solid var(--line); }
     .account-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
     .account-row small { display: block; color: var(--muted); font-size: 13px; }
-    .account-row button { flex: none; font-size: 13px; }
+    .account-form select { min-height: 48px; }
+    .account-tools { display: flex; flex: none; gap: 8px; }
+    .account-tools :is(button, select) { font-size: 13px; }
 
     @media (max-width: 860px) {
       .app { display: block; }
       .sidebar { z-index: 10; display: grid; grid-template-columns: 1fr auto; align-items: center; height: auto; padding: 10px 16px 0; border-right: 0; border-bottom: 1px solid var(--line-soft); }
       .brand { margin: 0; }
       .brand img { height: 26px; }
-      .menu { grid-row: 2; grid-column: 1 / -1; display: flex; gap: 0; margin: 4px -8px 0; }
+      .menu { grid-row: 2; grid-column: 1 / -1; display: flex; gap: 0; margin: 4px -8px 0; overflow-x: auto; scrollbar-width: none; }
       .menu a { min-height: 46px; padding: 8px; margin-right: 10px; border-radius: 0; border-bottom: 2px solid transparent; white-space: nowrap; gap: 7px; }
       .menu a:hover { background: none; }
       .menu a[aria-current="page"] { background: none; border-bottom-color: var(--accent); }
@@ -134,7 +157,15 @@
       .record-toggle { grid-template-columns: 14px minmax(0, 1fr); gap: 0 10px; }
       .record-toggle > span, .record-toggle time { grid-column: 2; justify-self: start; }
       .record-detail { padding-left: 24px; }
-      .usage > div, .account-form { grid-template-columns: minmax(0, 1fr); }
+      .record-toggle.sponsor-toggle { grid-template-columns: 14px 20px 104px minmax(0, 1fr); padding-block: 14px; }
+      .record-toggle.sponsor-toggle > span { grid-column: auto; }
+      .record-toggle.sponsor-toggle > .link { display: none; }
+      .sponsor-toggle img { max-width: 96px; max-height: 36px; }
+      .record-detail:has(.sponsor-form) { padding-left: 0; }
+      .sponsor-form { grid-template-columns: minmax(0, 1fr) 100px; }
+      .sponsor-form .link { grid-column: 1 / -1; grid-row: 3; }
+      .usage > div { grid-template-columns: minmax(0, 1fr); }
+      .account-form { flex-direction: column; align-items: stretch; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
@@ -159,9 +190,10 @@
       <a class="brand" href="index.html" aria-label="ALTIS 홈"><img src="assets/images/altis_logo.png" alt="ALTIS" />운영자</a>
       <nav class="menu" aria-label="운영자 메뉴">
         <a href="#applications">지원서<b id="application-count" hidden></b></a>
-        <a href="#mail">확인 메일</a>
-        <a href="#usage">사용량</a>
-        <a href="#accounts">관리자 계정</a>
+        <a href="#mail" data-owner>확인 메일</a>
+        <a href="#sponsors" data-owner>스폰서</a>
+        <a href="#usage" data-owner>사용량</a>
+        <a href="#accounts" data-owner>관리자 계정</a>
       </nav>
       <div class="sidebar-foot">
         <a href="join.html" target="_blank" rel="noopener">조인 페이지 ↗</a>
@@ -175,7 +207,7 @@
         <div class="view-head"><h1 id="applications-heading" tabindex="-1">지원서</h1><button type="button" data-refresh>새로고침</button></div>
         <div class="recruitment" id="recruitment">
           <div><strong id="recruitment-state">모집 상태 확인 중</strong><p id="recruitment-detail"></p></div>
-          <button type="button" id="toggle-recruitment" disabled>모집 상태 변경</button>
+          <button type="button" id="toggle-recruitment" data-owner disabled>모집 상태 변경</button>
         </div>
         <p class="message" id="admin-message" role="status" aria-live="polite"></p>
         <div class="block">
@@ -202,6 +234,17 @@
         </div>
       </section>
 
+      <section class="view" id="view-sponsors" aria-labelledby="sponsors-heading" hidden>
+        <div class="view-head"><h1 id="sponsors-heading" tabindex="-1">스폰서</h1><a href="index.html#partner" target="_blank" rel="noopener">사이트에서 보기 ↗</a></div>
+        <p class="note">홈과 스폰서 페이지, 지원 확인 메일에 위에서부터 차례로 나와요. 줄 수와 로고 크기는 개수에 맞춰 자동으로 정해져요.</p>
+        <p class="message" id="sponsors-message" role="status" aria-live="polite"></p>
+        <div class="records" id="sponsor-records"></div>
+        <div class="block">
+          <h2>새 스폰서 추가</h2>
+          <div id="sponsor-create"></div>
+        </div>
+      </section>
+
       <section class="view" id="view-usage" aria-labelledby="usage-heading" hidden>
         <div class="view-head"><h1 id="usage-heading" tabindex="-1">사용량</h1><button type="button" data-refresh>새로고침</button></div>
         <p class="message" id="usage-message" role="status" aria-live="polite"></p>
@@ -223,15 +266,18 @@
         <div class="account-list" id="admin-accounts"></div>
         <div class="block">
           <h2>새 관리자 추가</h2>
+          <p class="note">최고 관리자는 모든 메뉴를 쓰고, 팀장은 지원서를 보기만 할 수 있어요.</p>
           <form class="account-form" id="admin-create-form">
             <label>아이디 (3자 이상)<input name="username" type="text" minlength="3" maxlength="80" autocomplete="off" required /></label>
             <label>비밀번호 (12자 이상)<input name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /></label>
+            <label>권한<select name="role"><option value="lead">팀장</option><option value="owner">최고 관리자</option></select></label>
             <button class="primary" type="submit">추가</button>
           </form>
         </div>
       </section>
     </main>
   </div>
-  <script src="admin.js?v=20270103-3"></script>
+  <script src="admin-logo.js?v=20270103-1"></script>
+  <script src="admin.js?v=20270103-4"></script>
 </body>
 </html>

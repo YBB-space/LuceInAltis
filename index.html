@@ -2378,23 +2378,6 @@
       flex-shrink: 0;
     }
 
-    .partner-logo img.logo-easyeda {
-      max-height: 46px;
-    }
-
-    .partner-logo img.logo-jlcpcb {
-      max-height: 94px;
-    }
-
-    .partner-logo img.logo-innospace {
-      max-height: 124px;
-    }
-
-    .partner-logo img.logo-ansys {
-      max-height: 64px;
-      max-width: 210px;
-    }
-
     .partner-logo-featured {
       transform: translateY(-2px);
     }
@@ -2925,30 +2908,6 @@
         transform: none;
       }
 
-      .partner-logo img.logo-jlcpcb {
-        width: 190px;
-        max-width: none;
-        max-height: none;
-      }
-
-      .partner-logo img.logo-innospace {
-        width: 230px;
-        max-width: none;
-        max-height: none;
-      }
-
-      .partner-logo img.logo-easyeda {
-        width: 216px;
-        max-width: none;
-        max-height: none;
-      }
-
-      .partner-logo img.logo-ansys {
-        width: 200px;
-        max-width: none;
-        max-height: none;
-      }
-
       .partner-logo img {
         transform: none;
       }
@@ -3279,7 +3238,7 @@
   </style>
   <link rel="stylesheet" href="common-layout.css?v=20270102-legal4" />
   <link rel="stylesheet" href="mobile-overrides.css?v=20260807" />
-  <link rel="stylesheet" href="design-system.css?v=20261222-assets1" />
+  <link rel="stylesheet" href="design-system.css?v=20270103-sponsors1" />
   <link rel="stylesheet" href="vehicles.css?v=20261025-community-spacing2" />
   <script type="application/ld+json">
   {
@@ -3405,13 +3364,13 @@
     </div>
     <div class="container">
       <div class="partner-logos" aria-label="Current partners">
-          <a class="partner-logo" href="https://www.innospc.com" target="_blank" rel="noopener noreferrer" aria-label="INNOSPACE"><img class="logo-innospace" src="assets/images/partner-innospace.png?v=20261222-svg1" alt="INNOSPACE logo" loading="lazy" decoding="async"></a>
-          <a class="partner-logo" href="https://easyeda.com/" target="_blank" rel="noopener noreferrer" aria-label="EasyEDA"><img class="logo-easyeda" src="assets/images/partner-easyeda.png" alt="EasyEDA logo" loading="lazy" decoding="async"></a>
-          <a class="partner-logo" href="https://jlcpcb.com/" target="_blank" rel="noopener noreferrer" aria-label="JLCPCB"><img class="logo-jlcpcb" src="assets/images/partner-jlcpcb.png" alt="JLCPCB logo" loading="lazy" decoding="async"></a>
-          <a class="partner-logo" href="https://www.ansys.com/" target="_blank" rel="noopener noreferrer" aria-label="Ansys"><img class="logo-ansys" src="assets/images/partner-ansys.png" alt="Ansys logo" loading="lazy" decoding="async"></a>
-          <a class="partner-logo" href="https://www.composite-park.co.kr/" target="_blank" rel="noopener noreferrer" aria-label="Composite Park"><img class="logo-composite" src="assets/images/partner-composite.png" alt="Composite Park logo" loading="lazy" decoding="async"></a>
-          <a class="partner-logo" href="https://www.sjqcase.com/" target="_blank" rel="noopener noreferrer" aria-label="SJQ"><img class="logo-sjq" src="assets/images/partner-sjq.png" alt="SJQ logo" loading="lazy" decoding="async"></a>
-      </div>
+          <a class="partner-logo" href="https://www.innospc.com/" target="_blank" rel="noopener noreferrer"><img src="assets/images/partner-innospace.png?v=20261222-svg1" alt="INNOSPACE" width="1064" height="336" style="--logo-width:159" loading="lazy" decoding="async"></a>
+          <a class="partner-logo" href="https://easyeda.com/" target="_blank" rel="noopener noreferrer"><img src="assets/images/partner-easyeda.png" alt="EasyEDA" width="1676" height="338" style="--logo-width:199" loading="lazy" decoding="async"></a>
+          <a class="partner-logo" href="https://jlcpcb.com/" target="_blank" rel="noopener noreferrer"><img src="assets/images/partner-jlcpcb.png" alt="JLCPCB" width="1200" height="247" style="--logo-width:197" loading="lazy" decoding="async"></a>
+          <a class="partner-logo" href="https://www.ansys.com/" target="_blank" rel="noopener noreferrer"><img src="assets/images/partner-ansys.png" alt="Ansys" width="716" height="223" style="--logo-width:160" loading="lazy" decoding="async"></a>
+          <a class="partner-logo" href="https://www.composite-park.co.kr/" target="_blank" rel="noopener noreferrer"><img src="assets/images/partner-composite.png" alt="Composite Park" width="821" height="807" style="--logo-width:85" loading="lazy" decoding="async"></a>
+          <a class="partner-logo" href="https://www.sjqcase.com/" target="_blank" rel="noopener noreferrer"><img src="assets/images/partner-sjq.png" alt="SJQ" width="737" height="1222" style="--logo-width:51" loading="lazy" decoding="async"></a>
+        </div>
     </div>
   </section>
 
@@ -3790,16 +3749,6 @@
       if (comingSoonVideo) comingSoonVideo.src = comingSoonVideo.dataset.src;
     }
     if (!isComingSoon) {
-      const SHOW_INNOSPACE_LOGO = 1; // INNOSPACE_LOGO 0: hide, 1: show
-      const innospacePartnerLogos = document.querySelectorAll("[data-partner='innospace']");
-      const partnerLogos = document.querySelector(".partner-logos");
-      innospacePartnerLogos.forEach((logo) => {
-        logo.style.display = SHOW_INNOSPACE_LOGO === 1 ? "" : "none";
-      });
-      if (partnerLogos) {
-        partnerLogos.classList.toggle("is-two-logos", SHOW_INNOSPACE_LOGO !== 1);
-      }
-
     const stage = document.getElementById("motor-3d-stage");
     if (!stage) {
       // No motor 3D container in current page.
@@ -4866,6 +4815,7 @@
   <script src="tech-scroll.js?v=20261025-five-sections1"></script>
   <script src="media-pagination.js?v=20261025-2"></script>
   <script src="common-i18n.js?v=20261025-default-en1"></script>
+  <script src="sponsor-logos.js?v=20270103-1"></script>
   <script src="common-layout.js?v=20261025-vehicles1"></script>
 </body>
 </html>
