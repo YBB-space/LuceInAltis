@@ -9,10 +9,11 @@
     { "binding": "DB", "database_name": "altis-parts", "database_id": "f0e2513b-370a-48c0-82f8-14977b3df553" }
   ],
   "ai": { "binding": "AI" },
-  // 비밀번호 추측을 막기 위한 로그인 제한(IP당 1분에 10번)과 무료 AI 사용량을 지키기 위한 검색 제한(30번), 이용 등록 제한(30번)
+  // 비밀번호 추측과 공개 폼 도배를 막기 위한 제한, 검색과 이용 등록 제한
   "ratelimits": [
     { "name": "LOGIN_LIMIT", "namespace_id": "7301", "simple": { "limit": 10, "period": 60 } },
     { "name": "SEARCH_LIMIT", "namespace_id": "7302", "simple": { "limit": 30, "period": 60 } },
-    { "name": "LOG_LIMIT", "namespace_id": "7303", "simple": { "limit": 30, "period": 60 } }
+    { "name": "LOG_LIMIT", "namespace_id": "7303", "simple": { "limit": 30, "period": 60 } },
+    { "name": "APPLICATION_LIMIT", "namespace_id": "7304", "simple": { "limit": 5, "period": 60 } }
   ]
 }

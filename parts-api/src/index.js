@@ -4,10 +4,16 @@ import { adminIrons, publicIrons } from "./irons.js";
 import { indexItems, search } from "./search.js";
 
 const SESSION_SECONDS = 60 * 60 * 12;
+const JOIN_SESSION_SECONDS = 60 * 60 * 8;
+const JOIN_PASSWORD_ITERATIONS = 120_000;
 const MIN_PASSWORD = 8;
 const MAX_LOGS_A_DAY = 500;
 const FIELDS = { location: 40, slot: 40, type: 40, name: 120, size: 60, value: 60, tags: 200, note: 300, keeper: 60 };
 const COLUMNS = "id, location, slot, type, name, size, value, qty, tags, note, keeper, version, updated_at";
+const APPLICATION_TRACKS = new Set(["avionics", "airframe", "mission"]);
+const APPLICATION_GENDERS = new Set(["male", "female", "undisclosed"]);
+const MILITARY_STATUSES = new Set(["completed", "not_served", "serving", "exempt", "prefer_not_to_say"]);
+const APPLICATION_STATUSES = new Set(["received", "reviewing", "interview", "accepted", "declined"]);
 
 const encoder = new TextEncoder();
 
@@ -29,6 +35,100 @@ async function isLoggedIn(request, password) {
   return sameText(match[2], await sign(password, `session:${match[1]}`));
 }
 
+function randomSalt() {
+  return [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function hashJoinPassword(password, salt) {
+  const material = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: encoder.encode(salt), iterations: JOIN_PASSWORD_ITERATIONS }, material, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function ensureInitialJoinAdmin(env) {
+  const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM join_admins").first("count");
+  if (Number(count) > 0) return;
+  const username = String(env.JOIN_ADMIN_USERNAME || "").trim();
+  const password = String(env.JOIN_ADMIN_PASSWORD || "");
+  if (!username || password.length < 12) throw new HttpError(503, "초기 관리자 계정을 Cloudflare 비밀값에 설정해 주세요.");
+  const salt = randomSalt();
+  const passwordHash = await hashJoinPassword(password, salt);
+  await env.DB.prepare("INSERT OR IGNORE INTO join_admins (username, password_salt, password_hash) VALUES (?, ?, ?)").bind(username, salt, passwordHash).run();
+}
+
+async function joinAdminFromRequest(request, env) {
+  const match = /^Bearer (\d+)\.(\d+)\.([0-9a-f]{64})$/.exec(request.headers.get("Authorization") || "");
+  if (!match || Number(match[2]) * 1000 < Date.now()) return null;
+  const admin = await env.DB.prepare("SELECT id, username, password_hash FROM join_admins WHERE id = ?").bind(Number(match[1])).first();
+  if (!admin) return null;
+  const expected = await sign(admin.password_hash, `join:${admin.id}:${match[2]}`);
+  return await sameText(match[3], expected) ? admin : null;
+}
+
+async function requireJoinAdmin(request, env) {
+  const admin = await joinAdminFromRequest(request, env);
+  if (!admin) throw new HttpError(401, "관리자 로그인이 필요해요.");
+  return admin;
+}
+
+function parseJoinUsername(value) {
+  const username = String(value ?? "").trim();
+  if (!/^[A-Za-z0-9._@-]{3,80}$/.test(username)) throw new HttpError(400, "아이디는 영문, 숫자, ., _, @, -로 3~80자 입력해 주세요.");
+  return username;
+}
+
+function parseJoinPassword(value) {
+  const password = String(value ?? "");
+  if (password.length < 12 || password.length > 200) throw new HttpError(400, "비밀번호는 12~200자로 입력해 주세요.");
+  return password;
+}
+
+async function handleJoinAdmin(request, env, url) {
+  if (url.pathname === "/api/join/login" && request.method === "POST") {
+    await limit(env.LOGIN_LIMIT, request);
+    await ensureInitialJoinAdmin(env);
+    const body = await readBody(request);
+    const username = String(body.username ?? "").trim();
+    const admin = await env.DB.prepare("SELECT id, username, password_salt, password_hash FROM join_admins WHERE username = ?").bind(username).first();
+    const providedHash = admin ? await hashJoinPassword(String(body.password ?? ""), admin.password_salt) : "0".repeat(64);
+    if (!admin || !(await sameText(providedHash, admin.password_hash))) throw new HttpError(401, "아이디 또는 비밀번호가 맞지 않아요.");
+    const expires = Math.floor(Date.now() / 1000) + JOIN_SESSION_SECONDS;
+    return json({ token: `${admin.id}.${expires}.${await sign(admin.password_hash, `join:${admin.id}:${expires}`)}`, username: admin.username });
+  }
+
+  const admin = await requireJoinAdmin(request, env);
+  if (url.pathname === "/api/join/admins" && request.method === "GET") {
+    const { results } = await env.DB.prepare("SELECT id, username, created_at FROM join_admins ORDER BY id").all();
+    return json(results.map((row) => ({ ...row, current: row.id === admin.id })));
+  }
+  if (url.pathname === "/api/join/admins" && request.method === "POST") {
+    const body = await readBody(request);
+    const username = parseJoinUsername(body.username);
+    const password = parseJoinPassword(body.password);
+    const salt = randomSalt();
+    const hash = await hashJoinPassword(password, salt);
+    try {
+      const created = await env.DB.prepare("INSERT INTO join_admins (username, password_salt, password_hash) VALUES (?, ?, ?) RETURNING id, username, created_at")
+        .bind(username, salt, hash).first();
+      return json(created, 201);
+    } catch (error) {
+      if (String(error?.message || "").includes("UNIQUE")) throw new HttpError(409, "이미 사용 중인 관리자 아이디예요.");
+      throw error;
+    }
+  }
+  const remove = /^\/api\/join\/admins\/(\d+)$/.exec(url.pathname);
+  if (remove && request.method === "DELETE") {
+    const id = Number(remove[1]);
+    if (id === admin.id) throw new HttpError(400, "현재 로그인한 계정은 여기서 삭제할 수 없어요.");
+    const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM join_admins").first("count");
+    if (Number(count) <= 1) throw new HttpError(400, "관리자 계정은 최소 한 개가 필요해요.");
+    const result = await env.DB.prepare("DELETE FROM join_admins WHERE id = ? RETURNING id").bind(id).first();
+    if (!result) throw new HttpError(404, "관리자 계정을 찾을 수 없어요.");
+    return json({ ok: true });
+  }
+  return null;
+}
+
 function parseItem(body) {
   const item = {};
   for (const [field, max] of Object.entries(FIELDS)) {
@@ -44,6 +144,47 @@ function parseItem(body) {
     throw new HttpError(400, "수량은 0 이상의 정수로 입력해 주세요.");
   }
   return item;
+}
+
+function applicationField(body, field, max) {
+  const value = String(body[field] ?? "").trim();
+  if (!value) throw new HttpError(400, "필수 항목을 모두 입력해 주세요.");
+  if (value.length > max) throw new HttpError(400, `${field} 항목이 너무 길어요.`);
+  return value;
+}
+
+async function createApplication(request, env) {
+  const open = await env.DB.prepare("SELECT value FROM settings WHERE name = 'recruitment_open'").first("value");
+  if (open !== "1") throw new HttpError(403, "현재는 지원서를 받지 않고 있어요.");
+  await limit(env.APPLICATION_LIMIT, request);
+  const body = await readBody(request);
+  // 봇이 채우는 숨은 입력은 저장하지 않고 제출 완료처럼 응답합니다.
+  if (String(body.website ?? "").trim()) return json({ ok: true }, 201);
+
+  const name = applicationField(body, "name", 40);
+  const gender = applicationField(body, "gender", 20);
+  const studentId = applicationField(body, "student_id", 24);
+  const phone = applicationField(body, "phone", 24);
+  const email = applicationField(body, "email", 254).toLowerCase();
+  const militaryStatus = String(body.military_status ?? "");
+  const track = applicationField(body, "track", 20);
+  const introduction = applicationField(body, "introduction", 1000);
+  const motivation = applicationField(body, "motivation", 1200);
+  const desiredActivities = applicationField(body, "desired_activities", 1000);
+  if (!APPLICATION_GENDERS.has(gender)) throw new HttpError(400, "성별 항목을 선택해 주세요.");
+  if (gender === "male" && !MILITARY_STATUSES.has(militaryStatus)) throw new HttpError(400, "군 복무 상태를 선택해 주세요.");
+  if (gender !== "male" && militaryStatus) throw new HttpError(400, "군 복무 상태를 확인해 주세요.");
+  if (!/^[A-Za-z0-9-]{3,24}$/.test(studentId)) throw new HttpError(400, "학번은 숫자 또는 영문자로 입력해 주세요.");
+  if (!/^[+0-9()\-\s]{8,24}$/.test(phone)) throw new HttpError(400, "전화번호를 확인해 주세요.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new HttpError(400, "이메일 주소를 확인해 주세요.");
+  if (!APPLICATION_TRACKS.has(track)) throw new HttpError(400, "모집 분야를 선택해 주세요.");
+  if (body.consent !== true) throw new HttpError(400, "개인정보 수집·이용에 동의해 주세요.");
+
+  const row = await env.DB.prepare(`INSERT INTO applications (name, gender, military_status, student_id, phone, email, track, introduction, motivation, desired_activities)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, submitted_at`)
+    .bind(name, gender, gender === "male" ? militaryStatus : "", studentId, phone, email, track, introduction, motivation, desiredActivities)
+    .first();
+  return json({ ok: true, id: row.id, submitted_at: row.submitted_at }, 201);
 }
 
 const itemValues = (i) => [i.location, i.slot, i.type, i.name, i.size, i.value, i.qty, i.tags, i.note, i.keeper];
@@ -123,6 +264,11 @@ async function addUseLog(request, env) {
 
 async function handleApi(request, env, ctx, url) {
   // 보기와 검색, 이용 등록은 누구나 할 수 있습니다.
+  if (url.pathname === "/api/recruitment" && request.method === "GET") {
+    const open = await env.DB.prepare("SELECT value FROM settings WHERE name = 'recruitment_open'").first("value");
+    return json({ open: open === "1" });
+  }
+  if (url.pathname === "/api/applications" && request.method === "POST") return createApplication(request, env);
   if (url.pathname === "/api/items" && request.method === "GET") return handleItems(request, env, ctx, url.pathname);
   if (url.pathname === "/api/search" && request.method === "POST") {
     await limit(env.SEARCH_LIMIT, request);
@@ -139,6 +285,47 @@ async function handleApi(request, env, ctx, url) {
   const iron = await publicIrons(request, env, url.pathname);
   if (iron) return iron;
 
+  const joinAdminRoute = url.pathname.startsWith("/api/join/")
+    || (url.pathname === "/api/recruitment" && request.method === "PUT")
+    || (url.pathname === "/api/applications" && request.method === "GET")
+    || /^\/api\/applications\/\d+(?:\/status)?$/.test(url.pathname);
+  if (joinAdminRoute) {
+    const handled = await handleJoinAdmin(request, env, url);
+    if (handled) return handled;
+    const admin = await requireJoinAdmin(request, env);
+    if (url.pathname === "/api/recruitment" && request.method === "PUT") {
+      const body = await readBody(request);
+      if (typeof body.open !== "boolean") throw new HttpError(400, "모집 상태를 확인해 주세요.");
+      await env.DB.prepare(`INSERT INTO settings (name, value) VALUES ('recruitment_open', ?)
+        ON CONFLICT(name) DO UPDATE SET value = excluded.value`).bind(body.open ? "1" : "0").run();
+      return json({ open: body.open });
+    }
+    if (url.pathname === "/api/applications" && request.method === "GET") {
+      const { results } = await env.DB.prepare(`SELECT id, name, gender, military_status, student_id, phone, email, track, introduction, motivation, desired_activities, status, submitted_at
+        FROM applications ORDER BY id DESC LIMIT 250`).all();
+      return json(results);
+    }
+    const application = /^\/api\/applications\/(\d+)(?:\/(status))?$/.exec(url.pathname);
+    if (application) {
+      const id = Number(application[1]);
+      if (request.method === "DELETE" && !application[2]) {
+        const result = await env.DB.prepare("DELETE FROM applications WHERE id = ? RETURNING id").bind(id).first();
+        if (!result) throw new HttpError(404, "지원서를 찾을 수 없어요.");
+        return json({ ok: true });
+      }
+      if (request.method === "PUT" && application[2] === "status") {
+        const body = await readBody(request);
+        const status = String(body.status ?? "");
+        if (!APPLICATION_STATUSES.has(status)) throw new HttpError(400, "지원 상태를 확인해 주세요.");
+        const result = await env.DB.prepare("UPDATE applications SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING id")
+          .bind(status, id).first();
+        if (!result) throw new HttpError(404, "지원서를 찾을 수 없어요.");
+        return json({ ok: true });
+      }
+    }
+    throw new HttpError(404, "없는 주소예요.");
+  }
+
   // 여기부터는 관리자만 할 수 있습니다. 비밀번호를 정하기 전에는 아무도 고칠 수 없습니다.
   const password = env.TEAM_PASSWORD || "";
   if (password.length < MIN_PASSWORD) {
@@ -152,6 +339,36 @@ async function handleApi(request, env, ctx, url) {
     return json({ token: `${expires}.${await sign(password, `session:${expires}`)}` });
   }
   if (!(await isLoggedIn(request, password))) throw new HttpError(401, "관리자 모드가 꺼졌어요. 비밀번호를 다시 입력해 주세요.");
+  if (url.pathname === "/api/recruitment" && request.method === "PUT") {
+    const body = await readBody(request);
+    if (typeof body.open !== "boolean") throw new HttpError(400, "모집 상태를 확인해 주세요.");
+    await env.DB.prepare(`INSERT INTO settings (name, value) VALUES ('recruitment_open', ?)
+      ON CONFLICT(name) DO UPDATE SET value = excluded.value`).bind(body.open ? "1" : "0").run();
+    return json({ open: body.open });
+  }
+  if (url.pathname === "/api/applications" && request.method === "GET") {
+    const { results } = await env.DB.prepare(`SELECT id, name, gender, military_status, student_id, phone, email, track, introduction, motivation, desired_activities, status, submitted_at
+      FROM applications ORDER BY id DESC LIMIT 250`).all();
+    return json(results);
+  }
+  const application = /^\/api\/applications\/(\d+)(?:\/status)?$/.exec(url.pathname);
+  if (application) {
+    const id = Number(application[1]);
+    if (request.method === "DELETE" && !url.pathname.endsWith("/status")) {
+      const result = await env.DB.prepare("DELETE FROM applications WHERE id = ? RETURNING id").bind(id).first();
+      if (!result) throw new HttpError(404, "지원서를 찾을 수 없어요.");
+      return json({ ok: true });
+    }
+    if (request.method === "PUT" && url.pathname.endsWith("/status")) {
+      const body = await readBody(request);
+      const status = String(body.status ?? "");
+      if (!APPLICATION_STATUSES.has(status)) throw new HttpError(400, "지원 상태를 확인해 주세요.");
+      const result = await env.DB.prepare("UPDATE applications SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? RETURNING id")
+        .bind(status, id).first();
+      if (!result) throw new HttpError(404, "지원서를 찾을 수 없어요.");
+      return json({ ok: true });
+    }
+  }
   if (url.pathname === "/api/usage" && request.method === "GET") return json(await aiUsage(env.DB));
   if (url.pathname === "/api/logs" && request.method === "GET") {
     const { results } = await env.DB.prepare("SELECT id, item_name, location, person, qty, note, created_at FROM use_logs ORDER BY id DESC LIMIT 1000").all();

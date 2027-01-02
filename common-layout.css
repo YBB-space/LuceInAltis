@@ -384,7 +384,7 @@ nav a:last-child {
   margin: 0;
   text-align: right;
   justify-self: end;
-  align-self: start;
+  align-self: end;
   font-family: "SF Pro Text", "SF Pro Display", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   color: #687892;
   font-size: clamp(12px, 0.85vw, 15px);
@@ -392,6 +392,34 @@ nav a:last-child {
   line-height: 1.5;
   letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
+}
+
+.site-footer-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.site-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-self: flex-end;
+  gap: 16px;
+  margin: 0;
+}
+
+.site-footer-legal a {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 11px;
+  line-height: 1.6;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.site-footer-legal a:hover {
+  color: #fff;
 }
 
 body.altis-coming-page {
@@ -617,7 +645,18 @@ body.altis-coming-page .site-footer {
   .site-footer-copy {
     text-align: left !important;
     justify-self: start !important;
+    align-self: start !important;
     width: 100%;
+  }
+
+  .site-footer-meta {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .site-footer-legal {
+    justify-content: flex-start;
+    align-self: flex-start;
   }
 }
 

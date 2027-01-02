@@ -2,6 +2,8 @@
 
 `https://luceinaltis.kro.kr/parts/` 화면(`parts/`)이 쓰는 저장과 검색 기능입니다. Cloudflare 무료 플랜의 Worker와 D1, Workers AI로 돌아갑니다.
 
+`https://luceinaltis.kro.kr/join.html`의 부원 지원서는 `/api/applications`로 접수되고, 모집 상태와 지원자 관리는 `/join-admin.html`에서 처리합니다. 지원 관리는 별도의 아이디별 관리자 계정을 사용합니다. 각 계정은 관리자 페이지에서 추가할 수 있고 비밀번호는 PBKDF2 해시로 저장됩니다.
+
 - 보기와 검색: 누구나 할 수 있습니다.
 - 이용 등록: 누구나 이름과 수량을 남길 수 있습니다. 재고 수량은 바뀌지 않고, 기록은 관리자만 봅니다(최근 1,000개).
 - 이용 문의: 관리자가 물품에 문의할 사람을 적으면(`keeper`) 이용 등록이 막히고 먼저 문의하라는 창이 뜹니다.
@@ -17,6 +19,16 @@
 `migrations/`에 새 파일이 있으면 먼저 `npx wrangler d1 migrations apply altis-parts --remote`를 실행합니다.
 
 비밀번호는 `npx wrangler secret put TEAM_PASSWORD`(8자 이상)나 Cloudflare 대시보드에서 바꿉니다.
+
+지원자 관리의 첫 관리자 계정은 D1에 계정이 없을 때 `JOIN_ADMIN_USERNAME`과 `JOIN_ADMIN_PASSWORD` Worker secrets로 한 번 생성합니다. 둘 다 Cloudflare에 secret으로 등록한 다음 migration과 Worker를 배포하세요. 초기 비밀번호는 12자 이상이어야 하며 저장소에 적지 않습니다. 첫 로그인 뒤에는 `/join-admin.html`의 **관리자 계정** 영역에서 아이디와 12자 이상 비밀번호를 가진 추가 계정을 만들 수 있습니다. 현재 로그인한 계정이나 마지막 관리자 계정은 삭제할 수 없습니다.
+
+```sh
+npx wrangler secret put JOIN_ADMIN_USERNAME
+npx wrangler secret put JOIN_ADMIN_PASSWORD
+npm run deploy
+```
+
+로컬 개발은 `test/.dev.vars`에 같은 두 키를 넣으면 됩니다. 이 파일은 저장소에 커밋하지 마세요.
 
 ## 로컬에서 실행
 
