@@ -289,7 +289,7 @@
             <h3>새 관리자 추가</h3>
             <p class="note">최고 관리자는 모든 메뉴를 쓰고, 팀장은 지원서를 보기만 할 수 있어요.</p>
             <form class="account-form" id="admin-create-form">
-              <label>아이디 (3자 이상)<input name="username" type="text" minlength="3" maxlength="80" autocomplete="off" required /></label>
+              <label>아이디 (한글 가능, 2자 이상)<input name="username" type="text" minlength="2" maxlength="80" autocomplete="off" required /></label>
               <label>비밀번호 (12자 이상)<input name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /></label>
               <label>권한<select name="role"><option value="lead">팀장</option><option value="owner">최고 관리자</option></select></label>
               <button class="primary" type="submit">추가</button>

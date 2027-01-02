@@ -52,7 +52,7 @@ async function hashJoinPassword(password, salt) {
 async function ensureInitialJoinAdmin(env) {
   const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM join_admins").first("count");
   if (Number(count) > 0) return;
-  const username = String(env.JOIN_ADMIN_USERNAME || "").trim();
+  const username = joinUsername(env.JOIN_ADMIN_USERNAME);
   const password = String(env.JOIN_ADMIN_PASSWORD || "");
   if (!username || password.length < 12) throw new HttpError(503, "초기 관리자 계정을 Cloudflare 비밀값에 설정해 주세요.");
   const salt = randomSalt();
@@ -75,9 +75,12 @@ async function requireJoinAdmin(request, env) {
   return admin;
 }
 
+// 한글은 기기에 따라 자모가 나뉘어 올 수 있어, 만들 때와 로그인할 때 같은 글자가 되도록 맞춥니다.
+const joinUsername = (value) => String(value ?? "").trim().normalize("NFC");
+
 function parseJoinUsername(value) {
-  const username = String(value ?? "").trim();
-  if (!/^[A-Za-z0-9._@-]{3,80}$/.test(username)) throw new HttpError(400, "아이디는 영문, 숫자, ., _, @, -로 3~80자 입력해 주세요.");
+  const username = joinUsername(value);
+  if (!/^[가-힣A-Za-z0-9._@-]{2,80}$/.test(username)) throw new HttpError(400, "아이디는 띄어쓰기 없이 한글, 영문, 숫자, ., _, @, -로 2~80자 입력해 주세요.");
   return username;
 }
 
@@ -97,7 +100,7 @@ async function handleJoinAdmin(request, env, url) {
     await limit(env.LOGIN_LIMIT, request);
     await ensureInitialJoinAdmin(env);
     const body = await readBody(request);
-    const username = String(body.username ?? "").trim();
+    const username = joinUsername(body.username);
     const admin = await env.DB.prepare("SELECT id, username, password_salt, password_hash FROM join_admins WHERE username = ?").bind(username).first();
     const providedHash = admin ? await hashJoinPassword(String(body.password ?? ""), admin.password_salt) : "0".repeat(64);
     if (!admin || !(await sameText(providedHash, admin.password_hash))) throw new HttpError(401, "아이디 또는 비밀번호가 맞지 않아요.");
