@@ -3,7 +3,7 @@ import { HttpError, json, limit, readBody } from "./http.js";
 import { adminIrons, publicIrons } from "./irons.js";
 import { indexItems, search } from "./search.js";
 import { cloudflareUsage } from "./cloudflare-analytics.js";
-import { adminMail, sendReceivedMail } from "./mail.js";
+import { adminMail, mailReady, sendReceivedMail } from "./mail.js";
 
 const SESSION_SECONDS = 60 * 60 * 12;
 const JOIN_SESSION_SECONDS = 60 * 60 * 8;
@@ -192,8 +192,9 @@ async function createApplication(request, env, ctx) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, submitted_at`)
     .bind(name, gender, gender === "male" ? militaryStatus : "", studentId, phone, email, track, introduction, motivation, desiredActivities)
     .first();
-  ctx.waitUntil(sendReceivedMail(env, row.id, email, track));
-  return json({ ok: true, id: row.id, submitted_at: row.submitted_at }, 201);
+  const mail = await mailReady(env).catch(() => false);
+  if (mail) ctx.waitUntil(sendReceivedMail(env, row.id, email, track));
+  return json({ ok: true, id: row.id, submitted_at: row.submitted_at, mail }, 201);
 }
 
 const itemValues = (i) => [i.location, i.slot, i.type, i.name, i.size, i.value, i.qty, i.tags, i.note, i.keeper];

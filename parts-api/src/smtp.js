@@ -7,7 +7,7 @@ const encoder = new TextEncoder();
 export class MailLoginError extends Error {}
 
 function base64(text) {
-  return btoa(String.fromCharCode(...encoder.encode(text)));
+  return btoa(Array.from(encoder.encode(text), (byte) => String.fromCharCode(byte)).join(""));
 }
 
 // 한글 제목은 75자 이하 조각으로 나눠 적어야 합니다(RFC 2047).
@@ -29,7 +29,18 @@ export function isPlainAddress(text) {
   return text.length <= 254 && /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(text);
 }
 
-function buildMessage({ from, to, subject, text }) {
+function bodyPart(type, content) {
+  return [
+    `Content-Type: ${type}; charset=UTF-8`,
+    "Content-Transfer-Encoding: base64",
+    "",
+    ...base64(content.replace(/\r?\n/g, "\r\n")).match(/.{1,76}/g),
+  ];
+}
+
+// HTML을 못 보여 주는 메일 앱을 위해 글만 있는 본문도 같이 보냅니다.
+function buildMessage({ from, to, subject, text, html }) {
+  const boundary = `altis-${crypto.randomUUID()}`;
   return [
     `From: ALTIS <${from}>`,
     `To: <${to}>`,
@@ -38,14 +49,17 @@ function buildMessage({ from, to, subject, text }) {
     `Message-ID: <${crypto.randomUUID()}@${from.split("@")[1]}>`,
     "Auto-Submitted: auto-generated",
     "MIME-Version: 1.0",
-    "Content-Type: text/plain; charset=UTF-8",
-    "Content-Transfer-Encoding: base64",
+    `Content-Type: multipart/alternative; boundary="${boundary}"`,
     "",
-    ...base64(text.replace(/\r?\n/g, "\r\n")).match(/.{1,76}/g),
+    `--${boundary}`,
+    ...bodyPart("text/plain", text),
+    `--${boundary}`,
+    ...bodyPart("text/html", html),
+    `--${boundary}--`,
   ].join("\r\n");
 }
 
-async function talk(socket, { user, password, to, subject, text }) {
+async function talk(socket, { user, password, to, subject, text, html }) {
   const writer = socket.writable.getWriter();
   const reader = socket.readable.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";
@@ -76,7 +90,7 @@ async function talk(socket, { user, password, to, subject, text }) {
   await command(`MAIL FROM:<${user}>`, 250);
   await command(`RCPT TO:<${to}>`, 250);
   await command("DATA", 354);
-  await command(`${buildMessage({ from: user, to, subject, text })}\r\n.`, 250);
+  await command(`${buildMessage({ from: user, to, subject, text, html })}\r\n.`, 250);
   // 여기까지 오면 발송은 끝났습니다. 인사말이 실패해도 상관없습니다.
   await writer.write(encoder.encode("QUIT\r\n")).catch(() => {});
 }

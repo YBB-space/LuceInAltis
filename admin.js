@@ -17,7 +17,6 @@
   const accounts = $("admin-accounts");
   const toggleRecruitment = $("toggle-recruitment");
   const VIEWS = ["applications", "mail", "usage", "accounts"];
-  const statusLabels = { received: "접수", reviewing: "검토 중", interview: "면접", accepted: "합격", declined: "불합격" };
   const genderLabels = { male: "남성", female: "여성", undisclosed: "응답하지 않음" };
   const militaryLabels = { completed: "복무 완료", not_served: "미복무 / 입영 예정", serving: "복무 중", exempt: "면제", prefer_not_to_say: "응답하지 않음" };
   const trackLabels = { avionics: "에비오닉스", airframe: "동체", mission: "미션" };
@@ -86,20 +85,20 @@
 
   /* 지원서 */
   function renderApplications() {
-    const count = (status) => applications.filter((item) => item.status === status).length;
-    $("new-count").hidden = !count("received");
-    $("new-count").textContent = count("received");
-    $("new-count").setAttribute("aria-label", `새로 접수된 지원서 ${count("received")}건`);
-    const options = [["all", "전체", applications.length], ...Object.entries(statusLabels).map(([value, label]) => [value, label, count(value)])];
+    const count = (track) => applications.filter((item) => item.track === track).length;
+    $("application-count").hidden = !applications.length;
+    $("application-count").textContent = applications.length;
+    $("application-count").setAttribute("aria-label", `지원서 ${applications.length}건`);
+    const options = [["all", "전체", applications.length], ...Object.entries(trackLabels).map(([value, label]) => [value, label, count(value)])];
     $("application-filters").replaceChildren(...options.map(([value, label, total]) => {
       const button = el("button", { type: "button" }, label, el("span", { textContent: total }));
       button.dataset.filter = value;
       button.setAttribute("aria-pressed", String(filter === value));
       return button;
     }));
-    const shown = applications.filter((item) => filter === "all" || item.status === filter);
+    const shown = applications.filter((item) => filter === "all" || item.track === filter);
     if (shown.length) records.replaceChildren(...shown.map(renderRecord));
-    else records.replaceChildren(el("p", { className: "empty", textContent: applications.length ? `${statusLabels[filter]} 상태인 지원서가 없어요.` : "아직 접수된 지원서가 없어요." }));
+    else records.replaceChildren(el("p", { className: "empty", textContent: applications.length ? `${trackLabels[filter]} 팀 지원서가 없어요.` : "아직 접수된 지원서가 없어요." }));
   }
 
   function renderRecord(application) {
@@ -135,21 +134,6 @@
       else opened.delete(application.id);
     });
 
-    const select = el("select", {}, ...Object.entries(statusLabels).map(([value, label]) => el("option", { value, textContent: label, selected: application.status === value })));
-    select.setAttribute("aria-label", `${application.name} 지원 상태`);
-    select.addEventListener("change", async () => {
-      select.disabled = true;
-      try {
-        await api(`applications/${application.id}/status`, { method: "PUT", body: JSON.stringify({ status: select.value }) });
-        application.status = select.value;
-        showMessage(adminMessage, `${application.name}님의 지원 상태를 저장했어요: ${statusLabels[select.value]}`);
-        renderApplications();
-      } catch (error) {
-        showMessage(adminMessage, error.message, true);
-        select.value = application.status;
-        select.disabled = false;
-      }
-    });
     remove.addEventListener("click", async () => {
       if (!confirm(`${application.name}님의 지원서를 삭제할까요? 삭제 후에는 복구할 수 없어요.`)) return;
       remove.disabled = true;
@@ -163,7 +147,7 @@
         remove.disabled = false;
       }
     });
-    article.append(el("div", { className: "record-row" }, toggle, select), detail);
+    article.append(toggle, detail);
     return article;
   }
 
