@@ -33,7 +33,10 @@
 
     .done { display: grid; place-items: center; min-height: calc(100svh - 82px); padding: 24px var(--ds-gutter) 72px; }
     .done-copy { display: grid; justify-items: center; gap: 14px; text-align: center; word-break: keep-all; }
-    .done img { display: block; width: min(460px, 100%); height: auto; margin-bottom: -12px; }
+    .done svg { display: block; width: 84px; height: 84px; margin-bottom: 14px; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .done svg * { stroke-dasharray: 1; animation: draw .7s cubic-bezier(.6, 0, .3, 1) both; }
+    .done circle { stroke: var(--ds-accent); transform: rotate(-90deg); transform-origin: center; }
+    .done svg path { stroke: var(--ds-text); animation-duration: .4s; animation-delay: .6s; }
     .done h1 { margin: 0; font-size: clamp(28px, 3.6vw, 38px); line-height: 1.35; outline: none; }
     .done p { margin: 0; color: var(--ds-body); font-size: 16px; line-height: 1.85; }
     .done p > span { display: block; }
@@ -42,12 +45,11 @@
     .done p a { color: var(--ds-text); text-underline-offset: 3px; }
     .done .btn { margin-top: 14px; }
     .done strong { color: var(--ds-text); font-weight: 500; overflow-wrap: anywhere; }
-    .done-copy > * { animation: appear .9s ease-out both; }
-    .done-copy > img { animation-duration: 1.6s; }
-    .done-copy > h1 { animation-delay: .5s; }
-    .done-copy > :not(img, h1) { animation-delay: .8s; }
-    @keyframes appear { from { opacity: 0; } }
-    @media (prefers-reduced-motion: reduce) { .done-copy > * { animation: none; } }
+    .done-copy > :not(svg) { animation: appear .6s .95s cubic-bezier(.2, .7, .3, 1) both; }
+    .done-copy > h1:not(svg) { animation-delay: .8s; }
+    @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes appear { from { opacity: 0; transform: translateY(12px); } }
+    @media (prefers-reduced-motion: reduce) { .done svg *, .done-copy > :not(svg) { animation: none; } }
 
     .apply fieldset { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px 40px; min-width: 0; margin: 0; padding: 40px 0; border: 0; border-top: 1px solid var(--ds-line); }
     .apply form { margin-top: 44px; }
@@ -245,7 +247,10 @@
 
     <section class="done" id="apply-done" hidden>
       <div class="done-copy">
-        <img src="assets/images/email/launch.jpg" width="1200" height="1000" alt="" />
+        <svg viewBox="0 0 84 84" aria-hidden="true">
+          <circle cx="42" cy="42" r="39" pathLength="1" />
+          <path pathLength="1" d="M27 43.5 38 54 58 32" />
+        </svg>
         <h1 id="done-title" tabindex="-1">지원해 주셔서 감사합니다</h1>
         <p>지원서가 정상적으로 접수됐어요.<span id="done-mail"><strong id="done-email"></strong> 주소로 확인 메일을 보냈으니 확인해 주세요.</span></p>
         <p class="done-help"><span id="done-mail-help">메일이 오지 않았다면 스팸함을 확인하고 </span><span id="done-plain-help" hidden>궁금한 점이 있으면 </span><a href="mailto:ahnsh5315@gnu.ac.kr">ahnsh5315@gnu.ac.kr</a>로 문의해 주세요.</p>
