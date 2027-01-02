@@ -10,125 +10,212 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;600&family=Sora:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
-    :root { color-scheme: dark; font-family: "The Future", "Sora", "Noto Sans KR", sans-serif; background: #090b0b; color: #f1f1ef; }
-    * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; }
-    a { color: inherit; }
-    header { border-bottom: 1px solid rgba(255,255,255,.12); }
-    .topbar { width: min(1180px, calc(100% - 48px)); min-height: 76px; margin: auto; display: flex; align-items: center; justify-content: space-between; }
-    .brand img { width: auto; height: 36px; display: block; filter: brightness(0) invert(1); }
-    .back { color: rgba(255,255,255,.68); font-size: 13px; text-decoration: none; }
-    main { width: min(920px, calc(100% - 48px)); margin: auto; padding: clamp(56px, 8vw, 104px) 0 90px; }
-    .kicker { margin: 0 0 14px; color: #929896; font: 12px/1.5 "IBM Plex Mono", monospace; letter-spacing: .14em; text-transform: uppercase; }
-    h1 { margin: 0; font-size: clamp(34px, 5vw, 56px); letter-spacing: -.045em; }
-    .lead { max-width: 65ch; margin: 18px 0 42px; color: #aeb5b1; font-size: 14px; line-height: 1.8; }
-    .panel { padding: 24px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.025); }
-    .login { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
-    label { display: grid; gap: 8px; color: #bfc4c1; font-size: 13px; }
-    input { min-width: min(340px, calc(100vw - 84px)); min-height: 48px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.18); border-radius: 3px; outline: 0; background: rgba(255,255,255,.035); color: #fff; font: inherit; }
-    input:focus { border-color: rgba(255,255,255,.56); }
-    button, select { min-height: 42px; padding: 9px 13px; border: 1px solid rgba(255,255,255,.2); border-radius: 3px; background: transparent; color: #f1f1ef; font: inherit; cursor: pointer; }
-    button:hover, select:hover { border-color: rgba(255,255,255,.5); }
-    button.primary { min-height: 48px; padding-inline: 20px; background: #eee; border-color: #eee; color: #111; }
-    button:disabled { opacity: .5; cursor: wait; }
-    .message { min-height: 1.5em; margin: 14px 0 0; color: #aeb5b1; font-size: 13px; line-height: 1.6; }
-    .message[data-state="error"] { color: #ff9c85; }
-    .admin-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 32px 0 24px; padding-bottom: 22px; border-bottom: 1px solid rgba(255,255,255,.14); }
-    .account-tools { display: grid; grid-template-columns: 1fr; gap: 18px; margin: 28px 0 34px; padding: 22px; border: 1px solid rgba(255,255,255,.14); }
-    .account-tools h2 { margin: 0; font-size: 18px; }
-    .account-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
-    .account-form input { min-width: 0; width: min(260px, 100%); }
-    .account-list { display: grid; gap: 8px; }
-    .account-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.1); color: #c3c8c5; font-size: 13px; }
-    .cloudflare-panel { margin: 28px 0 34px; padding: 22px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.025); }
-    .cloudflare-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
-    .cloudflare-heading h2 { margin: 0; font-size: 18px; }
-    .cloudflare-heading a { color: #d7dbd8; font-size: 12px; text-underline-offset: 3px; }
-    .cloudflare-cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
-    .cloud-card { min-height: 128px; padding: 16px; border: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.12); }
-    .cloud-card small { color: #929896; font: 11px/1.5 "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
-    .cloud-card strong { display: block; margin-top: 12px; font-size: 19px; font-weight: 500; }
-    .cloud-card p { margin: 8px 0 0; color: #aeb5b1; font-size: 12px; line-height: 1.6; }
-    .usage-track { height: 4px; margin-top: 14px; background: rgba(255,255,255,.12); }
-    .usage-track i { display: block; height: 100%; width: 0; background: #d9ddd9; transition: width .25s ease; }
-    .cloud-note { margin: 16px 0 0; color: #8f9793; font-size: 11px; line-height: 1.7; }
-    .account-row small { color: #858d89; }
-    .state { margin-right: auto; color: #bfc4c1; font-size: 14px; }
-    .state strong { color: #fff; }
-    .records { display: grid; border-top: 1px solid rgba(255,255,255,.14); }
-    .record { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 22px; padding: 24px 0; border-bottom: 1px solid rgba(255,255,255,.14); }
-    .record h2 { margin: 0 0 6px; font-size: 21px; }
-    .record p { margin: 8px 0; color: #bfc4c1; font-size: 13px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .record .meta { margin-top: 0; color: #89908d; font: 11px/1.5 "IBM Plex Mono", monospace; }
-    .record a { text-underline-offset: 3px; }
-    .record-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
-    .record-actions select { min-width: 124px; }
-    .empty { padding: 24px 0; color: #89908d; font-size: 13px; }
-    [hidden] { display: none !important; }
-    @media (max-width: 600px) {
-      .topbar, main { width: calc(100% - 36px); }
-      .panel { padding: 18px; }
-      .login { align-items: stretch; flex-direction: column; }
-      .login label, .login input, .login button { width: 100%; }
-      .admin-tools { align-items: stretch; flex-direction: column; }
-      .cloudflare-heading { align-items: flex-start; flex-direction: column; }
-      .cloudflare-cards { grid-template-columns: 1fr; }
-      .account-form { align-items: stretch; flex-direction: column; }
-      .account-form label, .account-form input, .account-form button { width: 100%; }
-      .state { margin: 0 0 8px; }
-      .record { grid-template-columns: 1fr; }
-      .record-actions { align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
+    :root {
+      color-scheme: dark;
+      --bg: #0b0d0d; --surface: #131617; --raised: #1b1f1f;
+      --text: #f0efea; --body: #c1c3bd; --muted: #969b96;
+      --line: rgba(232,234,225,.14); --line-soft: rgba(232,234,225,.08);
+      --accent: #e98a63; --error: #ff9c85;
+      --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+      font-family: "Sora", "Noto Sans KR", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg); color: var(--text);
     }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; font-size: 14px; line-height: 1.7; word-break: keep-all; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: 26px; font-weight: 500; line-height: 1.3; letter-spacing: -.035em; }
+    h2 { font-size: 16px; font-weight: 500; line-height: 1.5; letter-spacing: -.02em; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+
+    input, button, select { font: inherit; color: var(--text); border: 1px solid var(--line); border-radius: 3px; }
+    input { width: 100%; min-height: 48px; padding: 11px 14px; background: var(--surface); }
+    button, select { min-height: 44px; padding: 9px 14px; background: transparent; cursor: pointer; }
+    select { background: var(--surface); }
+    button:hover, select:hover, input:hover { border-color: var(--muted); }
+    button:disabled, select:disabled { opacity: .5; cursor: wait; }
+    button.primary { min-height: 48px; padding-inline: 20px; background: #e5e2da; border-color: #e5e2da; color: #111; font-weight: 500; }
+    button.primary:hover { background: #fff; border-color: #fff; }
+    label { display: grid; gap: 8px; color: var(--body); font-size: 13px; }
+    .message { color: var(--body); font-size: 13px; }
+    .message:empty { display: none; }
+    .message[data-state="error"] { color: var(--error); }
+
+    /* 로그인 */
+    .login-view { display: grid; place-items: center; min-height: 100vh; padding: 32px 20px; }
+    .login-box { display: grid; gap: 28px; width: min(360px, 100%); }
+    .login-box img { display: block; width: auto; height: 36px; filter: brightness(0) invert(1); }
+    .login-box form { display: grid; gap: 16px; }
+    .login-box .back { color: var(--muted); font-size: 13px; text-underline-offset: 3px; }
+
+    /* 왼쪽 메뉴 + 본문 */
+    .app { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { position: sticky; top: 0; display: flex; flex-direction: column; height: 100vh; padding: 28px 16px 20px; overflow-y: auto; background: var(--surface); border-right: 1px solid var(--line-soft); }
+    .brand { display: flex; align-items: center; gap: 12px; margin: 0 12px 36px; color: var(--muted); font-size: 13px; text-decoration: none; }
+    .brand img { display: block; width: auto; height: 30px; filter: brightness(0) invert(1); }
+    .menu { display: grid; gap: 4px; }
+    .menu a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: 4px; color: var(--body); text-decoration: none; }
+    .menu a:hover { color: var(--text); background: var(--line-soft); }
+    .menu a[aria-current="page"] { color: var(--text); background: var(--raised); font-weight: 500; }
+    .menu b { min-width: 22px; padding: 1px 7px; border-radius: 99px; background: var(--accent); color: #17100c; font-size: 12px; font-weight: 600; line-height: 1.6; text-align: center; }
+    .sidebar-foot { display: grid; gap: 4px; margin-top: auto; padding-top: 20px; }
+    .sidebar-foot a, .sidebar-foot button { display: flex; align-items: center; min-height: 40px; padding: 6px 12px; border: 0; color: var(--muted); font-size: 13px; text-align: left; text-decoration: none; }
+    .sidebar-foot a:hover, .sidebar-foot button:hover { color: var(--text); }
+    .who { padding: 12px 12px 4px; border-top: 1px solid var(--line-soft); margin-top: 8px; color: var(--body); font-size: 13px; overflow-wrap: anywhere; }
+
+    .content { width: 100%; max-width: 1040px; padding: 44px 48px 88px; }
+    .view { display: grid; gap: 28px; }
+    .view-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
+    .view-head a { color: var(--body); font-size: 13px; text-underline-offset: 3px; }
+    .block { display: grid; gap: 14px; }
+
+    /* 지원서 */
+    .recruitment { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; padding: 18px 20px; border-radius: 6px; background: var(--surface); }
+    .recruitment strong { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 500; }
+    .recruitment strong::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+    .recruitment[data-open="true"] strong::before { background: #7fc99a; }
+    .recruitment p { color: var(--body); font-size: 13px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filters button { min-height: 40px; padding: 6px 13px; color: var(--body); font-size: 13px; }
+    .filters button[aria-pressed="true"] { background: var(--raised); border-color: var(--muted); color: var(--text); }
+    .filters span { margin-left: 6px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .records { border-top: 1px solid var(--line); }
+    .record { border-bottom: 1px solid var(--line); }
+    .record-row { display: grid; grid-template-columns: minmax(0, 1fr) 124px; align-items: center; gap: 16px; }
+    .record-toggle { display: grid; grid-template-columns: 14px minmax(90px, 1.1fr) minmax(80px, 1fr) minmax(130px, 1fr); align-items: center; gap: 14px; min-height: 64px; padding: 10px 0; border: 0; color: var(--body); font-size: 13px; text-align: left; }
+    .record-toggle::before { content: ""; width: 7px; height: 7px; margin-left: 2px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); transition: transform .18s; }
+    .record-toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
+    .record-toggle strong { color: var(--text); font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
+    .record-toggle:hover strong { text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 4px; }
+    .record-toggle time { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .record-detail { display: grid; gap: 22px; padding: 6px 0 28px 28px; }
+    .facts { display: flex; flex-wrap: wrap; gap: 16px 44px; margin: 0; }
+    .facts dt, .essay h3 { margin: 0 0 2px; color: var(--muted); font-size: 12px; font-weight: 400; }
+    .facts dd { margin: 0; overflow-wrap: anywhere; }
+    .essay p { max-width: 68ch; color: var(--body); line-height: 1.85; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .danger { justify-self: start; color: var(--error); font-size: 13px; }
+    .empty { padding: 28px 0; color: var(--muted); }
+
+    /* 사용량 */
+    .notice { display: grid; gap: 6px; padding: 18px 20px; border-radius: 6px; background: var(--surface); }
+    .notice p { max-width: 68ch; color: var(--body); font-size: 13px; }
+    .notice code { font-family: var(--mono); font-size: 12px; color: var(--text); white-space: nowrap; }
+    .usage { margin: 0; border-top: 1px solid var(--line); }
+    .usage > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 24px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+    .usage dt { color: var(--body); }
+    .usage dd { margin: 0; }
+    .usage dd strong { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .usage dd small { margin-left: 8px; color: var(--muted); font-size: 13px; }
+    .usage dd p { color: var(--muted); font-size: 13px; }
+    .meter { height: 4px; margin: 9px 0 8px; border-radius: 2px; overflow: hidden; background: var(--line); }
+    .meter i { display: block; height: 100%; background: var(--body); }
+    .meter[data-high="true"] i { background: var(--accent); }
+    .note { max-width: 72ch; color: var(--muted); font-size: 13px; }
+
+    /* 관리자 계정 */
+    .account-form { display: grid; grid-template-columns: 1fr 1fr auto; align-items: end; gap: 12px; }
+    .account-list { border-top: 1px solid var(--line); }
+    .account-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+    .account-row small { display: block; color: var(--muted); font-size: 13px; }
+    .account-row button { flex: none; font-size: 13px; }
+
+    @media (max-width: 860px) {
+      .app { display: block; }
+      .sidebar { z-index: 10; display: grid; grid-template-columns: 1fr auto; align-items: center; height: auto; padding: 10px 16px 0; border-right: 0; border-bottom: 1px solid var(--line-soft); }
+      .brand { margin: 0; }
+      .brand img { height: 26px; }
+      .menu { grid-row: 2; grid-column: 1 / -1; display: flex; gap: 0; margin: 4px -8px 0; }
+      .menu a { min-height: 46px; padding: 8px; margin-right: 10px; border-radius: 0; border-bottom: 2px solid transparent; white-space: nowrap; gap: 7px; }
+      .menu a:hover { background: none; }
+      .menu a[aria-current="page"] { background: none; border-bottom-color: var(--accent); }
+      .sidebar-foot { display: flex; margin: 0; padding: 0; }
+      .sidebar-foot a, .sidebar-foot button { min-height: 44px; padding: 6px 8px; }
+      .who { display: none; }
+      .content { padding: 28px 16px 64px; }
+      .record-row { grid-template-columns: minmax(0, 1fr) 112px; gap: 10px; }
+      .record-toggle { grid-template-columns: 14px minmax(0, 1fr); gap: 0 10px; }
+      .record-toggle > span, .record-toggle time { grid-column: 2; }
+      .record-detail { padding-left: 24px; }
+      .usage > div, .account-form { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
 </head>
 <body>
-  <header><div class="topbar"><a class="brand" href="index.html" aria-label="ALTIS 홈"><img src="assets/images/altis_logo.png" alt="ALTIS" /></a><a class="back" href="join.html">조인 페이지 ↗</a></div></header>
-  <main>
-    <p class="kicker">ALTIS · OPERATIONS</p>
-    <h1>운영자 관리</h1>
-    <p class="lead">부원 모집과 사이트 운영을 관리합니다. Cloudflare 계정 전체의 실제 사용량은 Analytics에서 불러오고, 청구 금액은 Cloudflare 대시보드에서 확인합니다.</p>
-    <section class="panel" id="login-panel" aria-labelledby="login-title">
-      <form class="login" id="admin-login">
-        <label>관리자 아이디<input name="username" type="text" autocomplete="username" required /></label>
-        <label id="login-title">관리자 비밀번호<input name="password" type="password" autocomplete="current-password" required /></label>
-        <button class="primary" type="submit">관리자 로그인</button>
+  <main class="login-view" id="login-panel">
+    <div class="login-box">
+      <a href="index.html" aria-label="ALTIS 홈"><img src="assets/images/altis_logo.png" alt="ALTIS" /></a>
+      <h1>운영자 로그인</h1>
+      <form id="admin-login">
+        <label>아이디<input name="username" type="text" autocomplete="username" required /></label>
+        <label>비밀번호<input name="password" type="password" autocomplete="current-password" required /></label>
+        <button class="primary" type="submit">로그인</button>
+        <p class="message" id="login-message" role="status" aria-live="polite"></p>
       </form>
-      <p class="message" id="login-message" role="status" aria-live="polite"></p>
-    </section>
-    <section id="admin-panel" hidden>
-      <section class="cloudflare-panel" aria-labelledby="cloudflare-heading">
-        <div class="cloudflare-heading"><h2 id="cloudflare-heading">Cloudflare · 사용량 보호</h2><a href="https://dash.cloudflare.com/f3116cc2bcbc10502696fd9aa44e2553/workers-and-pages" target="_blank" rel="noopener noreferrer">Cloudflare 대시보드 ↗</a></div>
-        <div class="cloudflare-cards">
-          <article class="cloud-card"><small>Workers · 계정 전체 / UTC 오늘</small><strong id="cf-workers-requests">연결 대기</strong><p id="cf-workers-errors">요청, 오류, CPU 집계</p><p id="cf-workers-detail">Free 기준 100,000 요청/일</p></article>
-          <article class="cloud-card"><small>Workers AI · 계정 전체 / UTC 오늘</small><strong id="ai-usage-value">연결 대기</strong><div class="usage-track" role="progressbar" aria-label="계정 Workers AI 무료 제공량 사용" aria-valuemin="0" aria-valuemax="10000" aria-valuenow="0"><i id="ai-usage-bar"></i></div><p id="ai-usage-detail">뉴런 및 요청 집계</p></article>
-          <article class="cloud-card"><small>D1 · 계정 전체 / UTC 오늘</small><strong id="cf-d1-read">연결 대기</strong><p id="cf-d1-write">행 읽기와 쓰기 집계</p><p id="cf-d1-detail">쿼리 수 및 응답 데이터 집계</p></article>
-          <article class="cloud-card"><small>D1 저장 공간 · 계정 전체</small><strong id="cf-d1-storage">연결 대기</strong><p id="cf-d1-databases">데이터베이스 크기 합계</p></article>
-          <article class="cloud-card"><small>지원서 접수</small><strong id="application-usage-value">불러오는 중</strong><p>IP별 분당 5회로 제한 · 모집 마감 시 접수 차단</p></article>
-          <article class="cloud-card"><small>사이트 API 제한 · IP별/분</small><strong>로그인 10 · 검색 30</strong><p>이용 기록 등록 30회 · 현재 Worker 설정값</p></article>
-        </div>
-        <p class="cloud-note" id="cloudflare-analytics-status" role="status" aria-live="polite">Cloudflare 계정 분석 연결 상태를 확인하고 있어요.</p>
-        <p class="cloud-note">Free 기준 참고: Workers 100,000 요청/일, D1 500만 행 읽기·100,000행 쓰기/일 및 5GB 저장 공간, Workers AI 10,000 뉴런/일. 이 수치는 계정 전체 합산입니다. Analytics 집계는 늦게 반영될 수 있고, 요금제·청구 금액은 Cloudflare 대시보드에서 확인하세요.</p>
-      </section>
-      <div class="admin-tools">
-        <p class="state" id="recruitment-state">모집 상태 확인 중</p>
-        <button type="button" id="toggle-recruitment">모집 상태 변경</button>
-        <button type="button" id="refresh-applications">새로고침</button>
+      <a class="back" href="join.html">조인 페이지로 돌아가기</a>
+    </div>
+  </main>
+
+  <div class="app" id="admin-panel" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="index.html" aria-label="ALTIS 홈"><img src="assets/images/altis_logo.png" alt="ALTIS" />운영자</a>
+      <nav class="menu" aria-label="운영자 메뉴">
+        <a href="#applications">지원서<b id="new-count" hidden></b></a>
+        <a href="#usage">사용량</a>
+        <a href="#accounts">관리자 계정</a>
+      </nav>
+      <div class="sidebar-foot">
+        <a href="join.html" target="_blank" rel="noopener">조인 페이지 ↗</a>
+        <p class="who" id="current-admin" hidden></p>
         <button type="button" id="admin-logout">로그아웃</button>
       </div>
-      <p class="message" id="admin-message" role="status" aria-live="polite"></p>
-      <section class="account-tools" aria-labelledby="accounts-heading">
-        <h2 id="accounts-heading">관리자 계정</h2>
-        <form class="account-form" id="admin-create-form">
-          <label>새 아이디<input name="username" type="text" minlength="3" maxlength="80" autocomplete="off" required /></label>
-          <label>임시 비밀번호<input name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /></label>
-          <button class="primary" type="submit">관리자 추가</button>
-        </form>
+    </aside>
+
+    <main class="content">
+      <section class="view" id="view-applications" aria-labelledby="applications-heading">
+        <div class="view-head"><h1 id="applications-heading" tabindex="-1">지원서</h1><button type="button" data-refresh>새로고침</button></div>
+        <div class="recruitment" id="recruitment">
+          <div><strong id="recruitment-state">모집 상태 확인 중</strong><p id="recruitment-detail"></p></div>
+          <button type="button" id="toggle-recruitment" disabled>모집 상태 변경</button>
+        </div>
+        <p class="message" id="admin-message" role="status" aria-live="polite"></p>
+        <div class="block">
+          <div class="filters" id="application-filters" role="group" aria-label="지원 상태로 걸러 보기"></div>
+          <div class="records" id="application-records"><p class="empty">불러오는 중이에요.</p></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-usage" aria-labelledby="usage-heading" hidden>
+        <div class="view-head"><h1 id="usage-heading" tabindex="-1">사용량</h1><button type="button" data-refresh>새로고침</button></div>
+        <p class="message" id="usage-message" role="status" aria-live="polite"></p>
+        <div class="block">
+          <h2>사이트</h2>
+          <dl class="usage" id="site-usage"></dl>
+        </div>
+        <div class="block">
+          <div class="view-head"><h2>Cloudflare 계정 전체</h2><a href="https://dash.cloudflare.com/f3116cc2bcbc10502696fd9aa44e2553/workers-and-pages" target="_blank" rel="noopener noreferrer">Cloudflare 대시보드 ↗</a></div>
+          <div class="notice" id="cloudflare-notice" hidden></div>
+          <dl class="usage" id="cloudflare-usage" hidden></dl>
+          <p class="note" id="cloudflare-note" hidden></p>
+        </div>
+      </section>
+
+      <section class="view" id="view-accounts" aria-labelledby="accounts-heading" hidden>
+        <div class="view-head"><h1 id="accounts-heading" tabindex="-1">관리자 계정</h1></div>
         <p class="message" id="accounts-message" role="status" aria-live="polite"></p>
         <div class="account-list" id="admin-accounts"></div>
+        <div class="block">
+          <h2>새 관리자 추가</h2>
+          <form class="account-form" id="admin-create-form">
+            <label>아이디 (3자 이상)<input name="username" type="text" minlength="3" maxlength="80" autocomplete="off" required /></label>
+            <label>비밀번호 (12자 이상)<input name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /></label>
+            <button class="primary" type="submit">추가</button>
+          </form>
+        </div>
       </section>
-      <div class="records" id="application-records" aria-live="polite"></div>
-    </section>
-  </main>
-  <script src="admin.js?v=20270102-4"></script>
+    </main>
+  </div>
+  <script src="admin.js?v=20270103-1"></script>
 </body>
 </html>
