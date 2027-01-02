@@ -1,10 +1,10 @@
 import { take } from "./budget.js";
 import { HttpError, json, limit, readBody } from "./http.js";
+import { receivedMail } from "./mail-template.js";
 import { MailLoginError, isPlainAddress, sendGmail } from "./smtp.js";
 
 // 개인 Gmail은 하루 500통까지 보낼 수 있어서 여유를 두고 300통에서 멈춥니다.
 const MAX_MAILS_A_DAY = 300;
-const TRACK_NAMES = { avionics: "에비오닉스", airframe: "동체", mission: "미션" };
 const encoder = new TextEncoder();
 
 // 앱 비밀번호는 메일을 보낼 때 원래 값이 필요해서 해시 대신 암호화해 둡니다. 열쇠는 DB가 아니라 Worker secret에 있습니다.
@@ -31,18 +31,9 @@ async function readSender(env) {
   return values.mail_address && values.mail_password ? values : null;
 }
 
-// 남의 주소로 지원서를 내는 장난에 쓰이지 않도록, 지원자가 직접 쓴 글은 메일에 넣지 않습니다.
-function receivedMail(track) {
-  return {
-    subject: "[ALTIS] 지원서가 접수되었습니다",
-    text: `안녕하세요, ALTIS입니다.
-
-${TRACK_NAMES[track]} 분야 지원서가 정상적으로 접수되었습니다.
-검토 후 이 이메일 주소로 다음 일정을 안내드리겠습니다.
-지원해 주셔서 감사합니다.
-
-본인이 지원하지 않았다면 이 메일은 무시하셔도 됩니다.`,
-  };
+// 확인 메일을 보낼 수 있는 상태인지 알려 줍니다. 지원 완료 화면의 안내 문구에 씁니다.
+export async function mailReady(env) {
+  return !!env.MAIL_ENCRYPTION_KEY && !!(await readSender(env));
 }
 
 // 메일이 실패해도 지원서 접수에는 영향을 주지 않습니다. 결과는 지원서에 남겨 운영자 페이지에 보여 줍니다.
@@ -76,15 +67,10 @@ export async function adminMail(request, env) {
   const password = String(body.app_password ?? "").replace(/\s/g, "");
   if (!isPlainAddress(address)) throw new HttpError(400, "Gmail 주소를 확인해 주세요.");
   if (!/^[A-Za-z]{16}$/.test(password)) throw new HttpError(400, "앱 비밀번호는 영문 16자예요. Gmail 로그인 비밀번호가 아니라 앱 비밀번호를 넣어 주세요.");
-  // 저장하기 전에 그 주소로 시험 메일을 보내서, 안 되는 설정은 저장하지 않습니다.
+  // 저장하기 전에 그 주소로 지원자가 받을 메일을 그대로 보내 봅니다. 안 되는 설정은 저장하지 않습니다.
   try {
-    await sendGmail(env, {
-      user: address,
-      password,
-      to: address,
-      subject: "[ALTIS] 확인 메일 발송 시험",
-      text: "이 메일이 도착했다면 연결된 것입니다.\n이제 지원서가 접수되면 이 주소에서 지원자에게 확인 메일을 보냅니다.",
-    });
+    const sample = receivedMail("avionics");
+    await sendGmail(env, { user: address, password, to: address, ...sample, subject: `[시험] ${sample.subject}` });
   } catch (error) {
     console.error("시험 메일 실패", error);
     throw error instanceof MailLoginError
