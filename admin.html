@@ -63,7 +63,7 @@
     .sidebar-foot a:hover, .sidebar-foot button:hover { color: var(--text); }
     .who { padding: 12px 12px 4px; border-top: 1px solid var(--line-soft); margin-top: 8px; color: var(--body); font-size: 13px; overflow-wrap: anywhere; }
 
-    .content { width: 100%; max-width: 1040px; padding: 44px 48px 88px; }
+    .content { min-width: 0; padding: 44px 48px 88px; }
     .view { display: grid; gap: 28px; }
     .view-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; }
     .view-head a { color: var(--body); font-size: 13px; text-underline-offset: 3px; }
@@ -86,7 +86,7 @@
     .record-toggle[aria-expanded="true"]::before { transform: rotate(45deg); }
     .record-toggle strong { color: var(--text); font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
     .record-toggle:hover strong { text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 4px; }
-    .record-toggle time { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .record-toggle time { justify-self: end; color: var(--muted); font-variant-numeric: tabular-nums; }
     .record-detail { display: grid; gap: 22px; padding: 6px 0 28px 28px; }
     .facts { display: flex; flex-wrap: wrap; gap: 16px 44px; margin: 0; }
     .facts dt, .essay h3 { margin: 0 0 2px; color: var(--muted); font-size: 12px; font-weight: 400; }
@@ -132,7 +132,7 @@
       .who { display: none; }
       .content { padding: 28px 16px 64px; }
       .record-toggle { grid-template-columns: 14px minmax(0, 1fr); gap: 0 10px; }
-      .record-toggle > span, .record-toggle time { grid-column: 2; }
+      .record-toggle > span, .record-toggle time { grid-column: 2; justify-self: start; }
       .record-detail { padding-left: 24px; }
       .usage > div, .account-form { grid-template-columns: minmax(0, 1fr); }
     }
