@@ -11,14 +11,17 @@
   const adminMessage = $("admin-message");
   const usageMessage = $("usage-message");
   const accountsMessage = $("accounts-message");
+  const mailMessage = $("mail-message");
+  const mailForm = $("mail-form");
   const records = $("application-records");
   const accounts = $("admin-accounts");
   const toggleRecruitment = $("toggle-recruitment");
-  const VIEWS = ["applications", "usage", "accounts"];
+  const VIEWS = ["applications", "mail", "usage", "accounts"];
   const statusLabels = { received: "접수", reviewing: "검토 중", interview: "면접", accepted: "합격", declined: "불합격" };
   const genderLabels = { male: "남성", female: "여성", undisclosed: "응답하지 않음" };
   const militaryLabels = { completed: "복무 완료", not_served: "미복무 / 입영 예정", serving: "복무 중", exempt: "면제", prefer_not_to_say: "응답하지 않음" };
   const trackLabels = { avionics: "에비오닉스", airframe: "동체", mission: "미션" };
+  const mailLabels = { sent: "보냄", failed: "보내지 못함" };
   const opened = new Set();
   let applications = [];
   let filter = "all";
@@ -117,6 +120,7 @@
         fact("학번", application.student_id),
         fact("전화번호", application.phone),
         fact("메일", el("a", { href: `mailto:${application.email}`, textContent: application.email })),
+        ...(mailLabels[application.mail_status] ? [fact("접수 확인 메일", mailLabels[application.mail_status])] : []),
         fact("성별", genderLabels[application.gender] || application.gender),
         ...(application.gender === "male" ? [fact("군 복무", militaryLabels[application.military_status] || application.military_status)] : [])),
       essay("자기소개", application.introduction),
@@ -170,6 +174,15 @@
     $("recruitment-detail").textContent = open ? "조인 페이지에서 지원서를 받고 있어요." : "지금은 새 지원서를 받지 않아요.";
     toggleRecruitment.textContent = open ? "모집 닫기" : "모집 열기";
     toggleRecruitment.disabled = false;
+  }
+
+  /* 확인 메일 */
+  function renderMail({ address }) {
+    $("mail-state").dataset.open = String(!!address);
+    $("mail-address").textContent = address || "연결된 Gmail 없음";
+    $("mail-detail").textContent = address ? "지원서가 접수되면 이 주소에서 지원자에게 확인 메일을 보내요." : "지원서는 접수되지만 확인 메일은 보내지 않아요.";
+    $("mail-form-title").textContent = address ? "보내는 Gmail 바꾸기" : "Gmail 연결";
+    $("mail-disconnect").hidden = !address;
   }
 
   /* 사용량 */
@@ -262,11 +275,12 @@
 
   async function loadAll() {
     const buttons = document.querySelectorAll("[data-refresh]");
-    for (const target of [adminMessage, usageMessage, accountsMessage]) showMessage(target, "");
+    for (const target of [adminMessage, mailMessage, usageMessage, accountsMessage]) showMessage(target, "");
     for (const button of buttons) button.disabled = true;
     await Promise.all([
       load("applications", (list) => { applications = list; renderApplications(); }, adminMessage),
       load("recruitment", (result) => renderRecruitment(result.open), adminMessage),
+      load("join/mail", renderMail, mailMessage),
       load("join/usage", renderUsage, usageMessage),
       load("join/admins", renderAdmins, accountsMessage),
     ]);
@@ -311,6 +325,37 @@
       renderAdmins(await api("join/admins"));
     } catch (error) {
       showMessage(accountsMessage, error.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  mailForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = mailForm.querySelector("button");
+    button.disabled = true;
+    showMessage(mailMessage, "시험 메일을 보내고 있어요.");
+    try {
+      const result = await api("join/mail", { method: "PUT", body: JSON.stringify({ address: mailForm.elements.address.value, app_password: mailForm.elements.app_password.value }) });
+      mailForm.reset();
+      renderMail(result);
+      showMessage(mailMessage, `연결했어요. ${result.address} 받은편지함에서 시험 메일을 확인해 주세요.`);
+    } catch (error) {
+      showMessage(mailMessage, error.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("mail-disconnect").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    if (!confirm("Gmail 연결을 해제할까요? 지원서가 접수돼도 확인 메일을 보내지 않아요.")) return;
+    button.disabled = true;
+    try {
+      renderMail(await api("join/mail", { method: "DELETE" }));
+      showMessage(mailMessage, "연결을 해제했어요.");
+    } catch (error) {
+      showMessage(mailMessage, error.message, true);
     } finally {
       button.disabled = false;
     }
