@@ -2,7 +2,7 @@
 
 `https://luceinaltis.kro.kr/parts/` 화면(`parts/`)이 쓰는 저장과 검색 기능입니다. Cloudflare 무료 플랜의 Worker와 D1, Workers AI로 돌아갑니다.
 
-`https://luceinaltis.kro.kr/join.html`의 부원 지원서는 `/api/applications`로 접수되고, 모집 상태와 지원자 관리는 `/admin.html`에서 처리합니다. 운영자 화면은 Cloudflare GraphQL Analytics에서 계정 전체 Workers 요청/오류/하위 요청/CPU, Workers AI 뉴런/추론 수, D1 오늘 및 이번 달 행 읽기/쓰기, 쿼리 수/응답 바이트/쿼리 시간, D1 저장 공간을 읽습니다. Analytics는 반영이 늦을 수 있고 요금제 청구액을 포함하지 않습니다. 지원 관리는 별도의 아이디별 관리자 계정을 사용합니다. 각 계정은 관리자 페이지에서 추가할 수 있고 비밀번호는 PBKDF2 해시로 저장됩니다.
+`https://luceinaltis.kro.kr/join.html`의 부원 지원서는 `/api/applications`로 접수되고, 모집 상태와 지원자 관리는 `/admin.html`에서 처리합니다. 운영자 화면은 Cloudflare GraphQL Analytics에서 계정 전체 Workers 요청/오류/하위 요청/CPU, Workers AI 뉴런/추론 수, D1 오늘 및 이번 달 행 읽기/쓰기, 쿼리 수/응답 바이트/쿼리 시간, D1 저장 공간과 최근 14일의 날짜별 수치를 읽어 차트로 보여 줍니다. Analytics는 반영이 늦을 수 있고 요금제 청구액을 포함하지 않습니다. 지원 관리는 별도의 아이디별 관리자 계정을 사용합니다. 각 계정은 관리자 페이지에서 추가할 수 있고 비밀번호는 PBKDF2 해시로 저장됩니다.
 
 - 보기와 검색: 누구나 할 수 있습니다.
 - 이용 등록: 누구나 이름과 수량을 남길 수 있습니다. 재고 수량은 바뀌지 않고, 기록은 관리자만 봅니다(최근 1,000개).
@@ -20,7 +20,7 @@
 
 비밀번호는 `npx wrangler secret put TEAM_PASSWORD`(8자 이상)나 Cloudflare 대시보드에서 바꿉니다.
 
-운영자 기능의 첫 관리자 계정은 D1에 계정이 없을 때 `JOIN_ADMIN_USERNAME`과 `JOIN_ADMIN_PASSWORD` Worker secrets로 한 번 생성합니다. 둘 다 Cloudflare에 secret으로 등록한 다음 migration과 Worker를 배포하세요. 초기 비밀번호는 12자 이상이어야 하며 저장소에 적지 않습니다. 첫 로그인 뒤에는 `/admin.html`의 **관리자 계정** 영역에서 아이디와 12자 이상 비밀번호를 가진 추가 계정을 만들 수 있습니다. 현재 로그인한 계정이나 마지막 관리자 계정은 삭제할 수 없습니다.
+운영자 기능의 첫 관리자 계정은 D1에 계정이 없을 때 `JOIN_ADMIN_USERNAME`과 `JOIN_ADMIN_PASSWORD` Worker secrets로 한 번 생성합니다. 둘 다 Cloudflare에 secret으로 등록한 다음 migration과 Worker를 배포하세요. 초기 비밀번호는 12자 이상이어야 하며 저장소에 적지 않습니다. 첫 로그인 뒤에는 `/admin.html` **사이트 관리** 메뉴의 관리자 계정에서 아이디와 12자 이상 비밀번호를 가진 추가 계정을 만들 수 있습니다. 현재 로그인한 계정이나 마지막 관리자 계정은 삭제할 수 없습니다.
 
 권한은 두 단계입니다(`join_admins.role`). 최고 관리자(`owner`)는 모든 메뉴를 쓰고, 팀장(`lead`)은 지원서를 보기만 합니다. 지원서 삭제, 모집 열고 닫기, 확인 메일, 스폰서, 사용량, 계정 관리는 서버가 최고 관리자인지 확인합니다. 자기 권한은 바꿀 수 없어서 최고 관리자가 항상 한 명은 남습니다.
 
@@ -36,7 +36,7 @@ npm run deploy
 
 ### 접수 확인 메일
 
-지원서가 저장되면 `src/mail.js`가 Gmail SMTP(`src/smtp.js`)로 지원자에게 확인 메일을 보냅니다. 보내는 Gmail 주소와 앱 비밀번호는 `/admin.html`의 **확인 메일** 메뉴에서 바꿉니다. 메일 디자인은 `src/mail-template.js`, 사진과 로고는 사이트의 `assets/images/email/`에 있고, 스폰서 로고는 스폰서 메뉴를 따릅니다. 저장하기 전에 그 주소로 같은 메일을 시험 발송해 확인하고, 앱 비밀번호는 암호화해서 D1 `settings`에 둡니다. 연결하지 않으면 메일 없이 접수만 합니다. 하루 300통까지 보내며, 결과는 지원서 상세에 표시됩니다.
+지원서가 저장되면 `src/mail.js`가 Gmail SMTP(`src/smtp.js`)로 지원자에게 확인 메일을 보냅니다. 보내는 Gmail 주소와 앱 비밀번호는 `/admin.html`의 **사이트 관리** 메뉴에서 바꿉니다. 메일 디자인은 `src/mail-template.js`, 사진과 로고는 사이트의 `assets/images/email/`에 있고, 스폰서 로고는 스폰서 메뉴를 따릅니다. 저장하기 전에 그 주소로 같은 메일을 시험 발송해 확인하고, 앱 비밀번호는 암호화해서 D1 `settings`에 둡니다. 연결하지 않으면 메일 없이 접수만 합니다. 하루 300통까지 보내며, 결과는 지원서 상세에 표시됩니다.
 
 암호화 열쇠는 `npx wrangler secret put MAIL_ENCRYPTION_KEY`로 등록합니다(무작위로 만든 긴 값). 이 값을 바꾸면 저장된 앱 비밀번호를 읽을 수 없으므로 Gmail을 다시 연결해야 합니다.
 

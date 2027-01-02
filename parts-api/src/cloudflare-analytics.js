@@ -1,5 +1,6 @@
 const GRAPHQL_ENDPOINT = "https://api.cloudflare.com/client/v4/graphql";
 const CACHE_MS = 5 * 60 * 1000;
+const HISTORY_DAYS = 14;
 let cached = null;
 let cachedAt = 0;
 
@@ -21,6 +22,23 @@ async function queryCloudflare(token, query) {
   } catch {
     return null;
   }
+}
+
+// 차트에 쓰는 최근 14일 기록입니다. 쓰지 않은 날은 Cloudflare가 돌려주지 않으므로 0으로 채웁니다.
+function dailyHistory(account, now) {
+  const days = Array.from({ length: HISTORY_DAYS }, (_, i) => new Date(now.getTime() - (HISTORY_DAYS - 1 - i) * 864e5).toISOString().slice(0, 10));
+  const on = (groups, day) => (groups || []).filter((group) => group.dimensions?.date === day);
+  return days.map((day) => {
+    const d1 = on(account.d1AnalyticsAdaptiveGroups, day);
+    return {
+      day,
+      requests: sum(on(account.workersInvocationsAdaptive, day), "requests"),
+      rows_read: sum(d1, "rowsRead"),
+      rows_written: sum(d1, "rowsWritten"),
+      neurons: sum(on(account.aiInferenceAdaptiveGroups, day), "totalNeurons"),
+      storage_bytes: on(account.d1StorageAdaptiveGroups, day).reduce((total, group) => total + (Number(group.max?.databaseSizeBytes) || 0), 0),
+    };
+  });
 }
 
 export async function cloudflareUsage(env) {
@@ -61,7 +79,15 @@ export async function cloudflareUsage(env) {
       max { databaseSizeBytes }
     }
   } } }`;
-  const [account, storageAccount] = await Promise.all([queryCloudflare(token, coreQuery), queryCloudflare(token, storageQuery)]);
+  const historyStart = new Date(now.getTime() - (HISTORY_DAYS - 1) * 864e5).toISOString().slice(0, 10);
+  const historyDates = `date_geq: "${historyStart}", date_leq: "${day}"`;
+  const historyQuery = `query ALTISHistory { ${shared}
+    workersInvocationsAdaptive(limit: 1000, filter: { datetime_geq: "${historyStart}T00:00:00.000Z", datetime_leq: "${end}" }) { sum { requests } dimensions { date } }
+    d1AnalyticsAdaptiveGroups(limit: 1000, filter: { ${historyDates} }) { sum { rowsRead rowsWritten } dimensions { date } }
+    aiInferenceAdaptiveGroups(limit: 1000, filter: { ${historyDates} }) { sum { totalNeurons } dimensions { date } }
+    d1StorageAdaptiveGroups(limit: 1000, filter: { ${historyDates} }) { max { databaseSizeBytes } dimensions { date databaseId } }
+  } } }`;
+  const [account, storageAccount, historyAccount] = await Promise.all([coreQuery, storageQuery, historyQuery].map((query) => queryCloudflare(token, query)));
   if (!account) return { available: false, reason: "analytics_unavailable" };
 
   const storageByDatabase = new Map();
@@ -80,6 +106,7 @@ export async function cloudflareUsage(env) {
   const values = {
     period: "UTC day",
     fetched_at: now.toISOString(),
+    daily: historyAccount ? dailyHistory(historyAccount, now) : null,
     workers: {
       requests: sum(account.workersInvocationsAdaptive || [], "requests"),
       errors: sum(account.workersInvocationsAdaptive || [], "errors"),

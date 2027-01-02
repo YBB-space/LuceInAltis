@@ -25,6 +25,7 @@
     a { color: inherit; }
     h1, h2, h3, p { margin: 0; }
     h1 { font-size: 26px; font-weight: 500; line-height: 1.3; letter-spacing: -.035em; }
+    h3 { font-size: 14px; font-weight: 500; line-height: 1.5; }
     h2 { font-size: 16px; font-weight: 500; line-height: 1.5; letter-spacing: -.02em; }
     :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
     [hidden] { display: none !important; }
@@ -119,16 +120,36 @@
     .notice { display: grid; gap: 6px; padding: 18px 20px; border-radius: 6px; background: var(--surface); }
     .notice p { max-width: 68ch; color: var(--body); font-size: 13px; }
     .notice code { font-family: var(--mono); font-size: 12px; color: var(--text); white-space: nowrap; }
-    .usage { margin: 0; border-top: 1px solid var(--line); }
-    .usage > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 6px 24px; padding: 18px 0; border-bottom: 1px solid var(--line); }
-    .usage dt { color: var(--body); }
-    .usage dd { margin: 0; }
-    .usage dd strong { font-size: 17px; font-weight: 500; font-variant-numeric: tabular-nums; }
-    .usage dd small { margin-left: 8px; color: var(--muted); font-size: 13px; }
-    .usage dd p { color: var(--muted); font-size: 13px; }
-    .meter { height: 4px; margin: 9px 0 8px; border-radius: 2px; overflow: hidden; background: var(--line); }
-    .meter i { display: block; height: 100%; background: var(--body); }
+    .part { display: grid; gap: 20px; min-width: 0; padding-top: 36px; border-top: 1px solid var(--line); scroll-margin-top: 20px; }
+    .part > h2, .part .view-head h2 { font-size: 20px; }
+    .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .chart-card { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 20px 20px 16px; border-radius: 6px; background: var(--surface); }
+    .chart-card.main { grid-column: 1 / -1; }
+    .chart-card h3 { color: var(--body); font-size: 13px; font-weight: 400; }
+    .chart-card .value { font-size: 24px; font-weight: 500; line-height: 1.35; letter-spacing: -.02em; }
+    .chart-card.main .value { font-size: 34px; }
+    .chart-card .share { color: var(--muted); font-size: 12px; }
+    .meter { height: 4px; margin: 6px 0 14px; border-radius: 2px; overflow: hidden; background: var(--line); }
+    .meter i { display: block; height: 100%; border-radius: 2px; background: var(--body); }
     .meter[data-high="true"] i { background: var(--accent); }
+    .plot { position: relative; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); height: 110px; margin: 10px 0 22px 48px; border-bottom: 1px solid rgba(232,234,225,.28); outline-offset: 6px; }
+    .main .plot { height: 190px; }
+    .plot .tick { position: absolute; right: 100%; left: -48px; width: 40px; color: var(--muted); font-size: 11px; line-height: 1; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; transform: translateY(-50%); }
+    .plot .grid-line { position: absolute; right: 0; left: 0; height: 1px; background: var(--line-soft); pointer-events: none; }
+    .plot .column { position: relative; display: flex; align-items: flex-end; justify-content: center; }
+    .plot .column i { display: block; width: min(24px, calc(100% - 2px)); border-radius: 4px 4px 0 0; background: #7b827d; }
+    .plot .column.today i { background: var(--accent); }
+    .plot .column.on { background: var(--line-soft); }
+    .plot .column.on i { filter: brightness(1.25); }
+    .plot .column > span { position: absolute; top: calc(100% + 7px); color: var(--muted); font-size: 11px; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .plot .tip { position: absolute; z-index: 2; bottom: calc(100% + 4px); display: grid; padding: 7px 11px; border: 1px solid var(--line); border-radius: 4px; background: var(--raised); color: var(--muted); font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; transform: translateX(-50%); }
+    .plot .tip strong { color: var(--text); font-size: 14px; font-weight: 500; }
+    .more summary { width: fit-content; min-height: 32px; color: var(--body); font-size: 13px; cursor: pointer; }
+    .table-wrap { margin: 8px 0 22px; overflow-x: auto; }
+    .more table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .more :is(th, td) { padding: 8px 12px; border-bottom: 1px solid var(--line-soft); text-align: right; font-weight: 400; white-space: nowrap; }
+    .more :is(th, td):first-child { padding-left: 0; text-align: left; }
+    .more thead th, .more tbody th { color: var(--muted); }
     .note { max-width: 72ch; color: var(--muted); font-size: 13px; }
 
     /* 관리자 계정 */
@@ -164,7 +185,8 @@
       .record-detail:has(.sponsor-form) { padding-left: 0; }
       .sponsor-form { grid-template-columns: minmax(0, 1fr) 100px; }
       .sponsor-form .link { grid-column: 1 / -1; grid-row: 3; }
-      .usage > div { grid-template-columns: minmax(0, 1fr); }
+      .charts { grid-template-columns: minmax(0, 1fr); }
+      .part { scroll-margin-top: 110px; }
       .account-form { flex-direction: column; align-items: stretch; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -190,10 +212,8 @@
       <a class="brand" href="index.html" aria-label="ALTIS 홈"><img src="assets/images/altis_logo.png" alt="ALTIS" />운영자</a>
       <nav class="menu" aria-label="운영자 메뉴">
         <a href="#applications">지원서<b id="application-count" hidden></b></a>
-        <a href="#mail" data-owner>확인 메일</a>
         <a href="#sponsors" data-owner>스폰서</a>
-        <a href="#usage" data-owner>사용량</a>
-        <a href="#accounts" data-owner>관리자 계정</a>
+        <a href="#site" data-owner>사이트 관리</a>
       </nav>
       <div class="sidebar-foot">
         <a href="join.html" target="_blank" rel="noopener">조인 페이지 ↗</a>
@@ -216,24 +236,6 @@
         </div>
       </section>
 
-      <section class="view" id="view-mail" aria-labelledby="mail-heading" hidden>
-        <div class="view-head"><h1 id="mail-heading" tabindex="-1">확인 메일</h1></div>
-        <div class="recruitment" id="mail-state" data-open="false">
-          <div><strong id="mail-address">연결 상태 확인 중</strong><p id="mail-detail"></p></div>
-          <button type="button" id="mail-disconnect" hidden>연결 해제</button>
-        </div>
-        <p class="message" id="mail-message" role="status" aria-live="polite"></p>
-        <div class="block">
-          <h2 id="mail-form-title">Gmail 연결</h2>
-          <form class="account-form" id="mail-form">
-            <label>Gmail 주소<input name="address" type="email" maxlength="254" autocomplete="off" required /></label>
-            <label>앱 비밀번호 (16자)<input name="app_password" type="password" maxlength="40" autocomplete="off" required /></label>
-            <button class="primary" type="submit">시험 메일 보내고 저장</button>
-          </form>
-          <p class="note">앱 비밀번호는 Gmail 로그인 비밀번호와 다릅니다. 그 Gmail 계정에서 2단계 인증을 켠 뒤 <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">Google 앱 비밀번호 ↗</a>에서 만들 수 있어요. 이 비밀번호로는 그 메일함을 읽을 수도 있으니 개인 계정보다 동아리 전용 계정을 권해요.</p>
-        </div>
-      </section>
-
       <section class="view" id="view-sponsors" aria-labelledby="sponsors-heading" hidden>
         <div class="view-head"><h1 id="sponsors-heading" tabindex="-1">스폰서</h1><a href="index.html#partner" target="_blank" rel="noopener">사이트에서 보기 ↗</a></div>
         <p class="note">홈과 스폰서 페이지, 지원 확인 메일에 위에서부터 차례로 나와요. 줄 수와 로고 크기는 개수에 맞춰 자동으로 정해져요.</p>
@@ -245,39 +247,59 @@
         </div>
       </section>
 
-      <section class="view" id="view-usage" aria-labelledby="usage-heading" hidden>
-        <div class="view-head"><h1 id="usage-heading" tabindex="-1">사용량</h1><button type="button" data-refresh>새로고침</button></div>
-        <p class="message" id="usage-message" role="status" aria-live="polite"></p>
-        <div class="block">
-          <h2>사이트</h2>
-          <dl class="usage" id="site-usage"></dl>
-        </div>
-        <div class="block">
-          <div class="view-head"><h2>Cloudflare 계정 전체</h2><a href="https://dash.cloudflare.com/f3116cc2bcbc10502696fd9aa44e2553/workers-and-pages" target="_blank" rel="noopener noreferrer">Cloudflare 대시보드 ↗</a></div>
-          <div class="notice" id="cloudflare-notice" hidden></div>
-          <dl class="usage" id="cloudflare-usage" hidden></dl>
-          <p class="note" id="cloudflare-note" hidden></p>
-        </div>
-      </section>
+      <section class="view" id="view-site" aria-labelledby="site-heading" hidden>
+        <div class="view-head"><h1 id="site-heading" tabindex="-1">사이트 관리</h1><button type="button" data-refresh>새로고침</button></div>
 
-      <section class="view" id="view-accounts" aria-labelledby="accounts-heading" hidden>
-        <div class="view-head"><h1 id="accounts-heading" tabindex="-1">관리자 계정</h1></div>
-        <p class="message" id="accounts-message" role="status" aria-live="polite"></p>
-        <div class="account-list" id="admin-accounts"></div>
-        <div class="block">
-          <h2>새 관리자 추가</h2>
-          <p class="note">최고 관리자는 모든 메뉴를 쓰고, 팀장은 지원서를 보기만 할 수 있어요.</p>
-          <form class="account-form" id="admin-create-form">
-            <label>아이디 (3자 이상)<input name="username" type="text" minlength="3" maxlength="80" autocomplete="off" required /></label>
-            <label>비밀번호 (12자 이상)<input name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /></label>
-            <label>권한<select name="role"><option value="lead">팀장</option><option value="owner">최고 관리자</option></select></label>
-            <button class="primary" type="submit">추가</button>
-          </form>
-        </div>
+        <section class="part" id="usage" aria-labelledby="usage-heading">
+          <div class="view-head"><h2 id="usage-heading">사용량</h2><a href="https://dash.cloudflare.com/f3116cc2bcbc10502696fd9aa44e2553/workers-and-pages" target="_blank" rel="noopener noreferrer">Cloudflare 대시보드 ↗</a></div>
+          <p class="message" id="usage-message" role="status" aria-live="polite"></p>
+          <div class="notice" id="usage-notice" hidden></div>
+          <div class="charts" id="usage-charts"></div>
+          <details class="more" id="usage-more" hidden>
+            <summary>표로 보기</summary>
+            <div class="table-wrap"><table id="usage-table"></table></div>
+            <dl class="facts" id="usage-facts"></dl>
+          </details>
+          <p class="note" id="usage-note" hidden></p>
+        </section>
+
+        <section class="part" id="mail" aria-labelledby="mail-heading">
+          <h2 id="mail-heading">확인 메일</h2>
+          <div class="recruitment" id="mail-state" data-open="false">
+            <div><strong id="mail-address">연결 상태 확인 중</strong><p id="mail-detail"></p></div>
+            <button type="button" id="mail-disconnect" hidden>연결 해제</button>
+          </div>
+          <p class="message" id="mail-message" role="status" aria-live="polite"></p>
+          <div class="block">
+            <h3 id="mail-form-title">Gmail 연결</h3>
+            <form class="account-form" id="mail-form">
+              <label>Gmail 주소<input name="address" type="email" maxlength="254" autocomplete="off" required /></label>
+              <label>앱 비밀번호 (16자)<input name="app_password" type="password" maxlength="40" autocomplete="off" required /></label>
+              <button class="primary" type="submit">시험 메일 보내고 저장</button>
+            </form>
+            <p class="note">앱 비밀번호는 Gmail 로그인 비밀번호와 다릅니다. 그 Gmail 계정에서 2단계 인증을 켠 뒤 <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">Google 앱 비밀번호 ↗</a>에서 만들 수 있어요. 이 비밀번호로는 그 메일함을 읽을 수도 있으니 개인 계정보다 동아리 전용 계정을 권해요.</p>
+          </div>
+        </section>
+
+        <section class="part" id="accounts" aria-labelledby="accounts-heading">
+          <h2 id="accounts-heading">관리자 계정</h2>
+          <p class="message" id="accounts-message" role="status" aria-live="polite"></p>
+          <div class="account-list" id="admin-accounts"></div>
+          <div class="block">
+            <h3>새 관리자 추가</h3>
+            <p class="note">최고 관리자는 모든 메뉴를 쓰고, 팀장은 지원서를 보기만 할 수 있어요.</p>
+            <form class="account-form" id="admin-create-form">
+              <label>아이디 (3자 이상)<input name="username" type="text" minlength="3" maxlength="80" autocomplete="off" required /></label>
+              <label>비밀번호 (12자 이상)<input name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /></label>
+              <label>권한<select name="role"><option value="lead">팀장</option><option value="owner">최고 관리자</option></select></label>
+              <button class="primary" type="submit">추가</button>
+            </form>
+          </div>
+        </section>
       </section>
     </main>
   </div>
   <script src="admin-logo.js?v=20270103-1"></script>
-  <script src="admin.js?v=20270103-4"></script>
+  <script src="admin.js?v=20270103-5"></script>
 </body>
 </html>
