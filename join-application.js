@@ -45,10 +45,8 @@
     $("done-mail-help").hidden = !mail;
     $("done-plain-help").hidden = mail;
     document.querySelector(".apply").hidden = true;
-    const done = $("apply-done");
-    done.hidden = false;
+    $("apply-done").hidden = false;
     scrollTo(0, 0);
-    done.classList.toggle("launching", altisLaunch.play(done.querySelector("canvas")));
     $("done-title").focus({ preventScroll: true });
   }
 
@@ -59,7 +57,6 @@
       if (!open) return showClosed();
       notice.hidden = true;
       body.hidden = false;
-      altisLaunch.load();
     } catch (error) {
       showNotice("모집 상태를 불러오지 못했어요", error.message, { retry: true });
     }
