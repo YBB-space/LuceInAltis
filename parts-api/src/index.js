@@ -3,6 +3,7 @@ import { HttpError, json, limit, readBody } from "./http.js";
 import { adminIrons, publicIrons } from "./irons.js";
 import { indexItems, search } from "./search.js";
 import { cloudflareUsage } from "./cloudflare-analytics.js";
+import { adminMail, sendReceivedMail } from "./mail.js";
 
 const SESSION_SECONDS = 60 * 60 * 12;
 const JOIN_SESSION_SECONDS = 60 * 60 * 8;
@@ -103,6 +104,7 @@ async function handleJoinAdmin(request, env, url) {
     const applicationsToday = await env.DB.prepare("SELECT COUNT(*) AS count FROM applications WHERE date(submitted_at) = date('now')").first("count");
     return json({ ai: await aiUsage(env.DB), applications_today: Number(applicationsToday) || 0, cloudflare: await cloudflareUsage(env) });
   }
+  if (url.pathname === "/api/join/mail") return adminMail(request, env);
   if (url.pathname === "/api/join/admins" && request.method === "GET") {
     const { results } = await env.DB.prepare("SELECT id, username, created_at FROM join_admins ORDER BY id").all();
     return json(results.map((row) => ({ ...row, current: row.id === admin.id })));
@@ -159,7 +161,7 @@ function applicationField(body, field, max) {
   return value;
 }
 
-async function createApplication(request, env) {
+async function createApplication(request, env, ctx) {
   const open = await env.DB.prepare("SELECT value FROM settings WHERE name = 'recruitment_open'").first("value");
   if (open !== "1") throw new HttpError(403, "현재는 지원서를 받지 않고 있어요.");
   await limit(env.APPLICATION_LIMIT, request);
@@ -190,6 +192,7 @@ async function createApplication(request, env) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id, submitted_at`)
     .bind(name, gender, gender === "male" ? militaryStatus : "", studentId, phone, email, track, introduction, motivation, desiredActivities)
     .first();
+  ctx.waitUntil(sendReceivedMail(env, row.id, email, track));
   return json({ ok: true, id: row.id, submitted_at: row.submitted_at }, 201);
 }
 
@@ -274,7 +277,7 @@ async function handleApi(request, env, ctx, url) {
     const open = await env.DB.prepare("SELECT value FROM settings WHERE name = 'recruitment_open'").first("value");
     return json({ open: open === "1" });
   }
-  if (url.pathname === "/api/applications" && request.method === "POST") return createApplication(request, env);
+  if (url.pathname === "/api/applications" && request.method === "POST") return createApplication(request, env, ctx);
   if (url.pathname === "/api/items" && request.method === "GET") return handleItems(request, env, ctx, url.pathname);
   if (url.pathname === "/api/search" && request.method === "POST") {
     await limit(env.SEARCH_LIMIT, request);
@@ -307,7 +310,7 @@ async function handleApi(request, env, ctx, url) {
       return json({ open: body.open });
     }
     if (url.pathname === "/api/applications" && request.method === "GET") {
-      const { results } = await env.DB.prepare(`SELECT id, name, gender, military_status, student_id, phone, email, track, introduction, motivation, desired_activities, status, submitted_at
+      const { results } = await env.DB.prepare(`SELECT id, name, gender, military_status, student_id, phone, email, track, introduction, motivation, desired_activities, status, mail_status, submitted_at
         FROM applications ORDER BY id DESC LIMIT 250`).all();
       return json(results);
     }

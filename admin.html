@@ -162,6 +162,7 @@
       <a class="brand" href="index.html" aria-label="ALTIS 홈"><img src="assets/images/altis_logo.png" alt="ALTIS" />운영자</a>
       <nav class="menu" aria-label="운영자 메뉴">
         <a href="#applications">지원서<b id="new-count" hidden></b></a>
+        <a href="#mail">확인 메일</a>
         <a href="#usage">사용량</a>
         <a href="#accounts">관리자 계정</a>
       </nav>
@@ -183,6 +184,24 @@
         <div class="block">
           <div class="filters" id="application-filters" role="group" aria-label="지원 상태로 걸러 보기"></div>
           <div class="records" id="application-records"><p class="empty">불러오는 중이에요.</p></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-mail" aria-labelledby="mail-heading" hidden>
+        <div class="view-head"><h1 id="mail-heading" tabindex="-1">확인 메일</h1></div>
+        <div class="recruitment" id="mail-state" data-open="false">
+          <div><strong id="mail-address">연결 상태 확인 중</strong><p id="mail-detail"></p></div>
+          <button type="button" id="mail-disconnect" hidden>연결 해제</button>
+        </div>
+        <p class="message" id="mail-message" role="status" aria-live="polite"></p>
+        <div class="block">
+          <h2 id="mail-form-title">Gmail 연결</h2>
+          <form class="account-form" id="mail-form">
+            <label>Gmail 주소<input name="address" type="email" maxlength="254" autocomplete="off" required /></label>
+            <label>앱 비밀번호 (16자)<input name="app_password" type="password" maxlength="40" autocomplete="off" required /></label>
+            <button class="primary" type="submit">시험 메일 보내고 저장</button>
+          </form>
+          <p class="note">앱 비밀번호는 Gmail 로그인 비밀번호와 다릅니다. 그 Gmail 계정에서 2단계 인증을 켠 뒤 <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">Google 앱 비밀번호 ↗</a>에서 만들 수 있어요. 이 비밀번호로는 그 메일함을 읽을 수도 있으니 개인 계정보다 동아리 전용 계정을 권해요.</p>
         </div>
       </section>
 
@@ -216,6 +235,6 @@
       </section>
     </main>
   </div>
-  <script src="admin.js?v=20270103-1"></script>
+  <script src="admin.js?v=20270103-2"></script>
 </body>
 </html>

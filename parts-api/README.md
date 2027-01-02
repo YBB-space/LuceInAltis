@@ -28,6 +28,12 @@ npx wrangler secret put JOIN_ADMIN_PASSWORD
 npm run deploy
 ```
 
+### 접수 확인 메일
+
+지원서가 저장되면 `src/mail.js`가 Gmail SMTP(`src/smtp.js`)로 지원자에게 확인 메일을 보냅니다. 보내는 Gmail 주소와 앱 비밀번호는 `/admin.html`의 **확인 메일** 메뉴에서 바꿉니다. 저장하기 전에 그 주소로 시험 메일을 보내 확인하고, 앱 비밀번호는 암호화해서 D1 `settings`에 둡니다. 연결하지 않으면 메일 없이 접수만 합니다. 하루 300통까지 보내며, 결과는 지원서 상세에 표시됩니다.
+
+암호화 열쇠는 `npx wrangler secret put MAIL_ENCRYPTION_KEY`로 등록합니다(무작위로 만든 긴 값). 이 값을 바꾸면 저장된 앱 비밀번호를 읽을 수 없으므로 Gmail을 다시 연결해야 합니다.
+
 로컬 개발은 `test/.dev.vars`에 같은 두 키를 넣으면 됩니다. 이 파일은 저장소에 커밋하지 마세요.
 
 실제 Cloudflare 계정 사용량을 연결하려면 Cloudflare API token에 **Account Analytics:Read**만 허용하고 `CF_ANALYTICS_TOKEN` Worker secret으로 등록합니다. Account ID는 `wrangler.jsonc`의 `CF_ACCOUNT_ID` 변수에 있습니다. Token은 Worker에서만 사용하고 브라우저에는 보내지 않습니다. 이 연결은 Analytics 조회만 가능하며 요금제·청구액은 가져오지 않습니다. 대시보드에 표시된 Workers Free 기준치는 참고값이고 계정 요금제에 따라 실제 제한은 다를 수 있습니다.
