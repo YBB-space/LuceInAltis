@@ -77,6 +77,7 @@
     .recruitment strong { display: flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 500; }
     .recruitment strong::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
     .recruitment[data-open="true"] strong::before { background: #7fc99a; }
+    .recruitment.plain strong::before { content: none; }
     .recruitment p { color: var(--body); font-size: 13px; }
     .filters { display: flex; flex-wrap: wrap; gap: 6px; }
     .filters button { min-height: 40px; padding: 6px 13px; color: var(--body); font-size: 13px; }
@@ -155,6 +156,7 @@
     /* 관리자 계정 */
     .account-form { display: flex; align-items: end; gap: 12px; }
     .account-form label { flex: 1 1 0; min-width: 0; }
+    .account-form.narrow { max-width: 520px; }
     .account-list { border-top: 1px solid var(--line); }
     .account-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
     .account-row small { display: block; color: var(--muted); font-size: 13px; }
@@ -212,8 +214,9 @@
       <a class="brand" href="index.html" aria-label="ALTIS 홈"><img src="assets/images/altis_logo.png" alt="ALTIS" />운영자</a>
       <nav class="menu" aria-label="운영자 메뉴">
         <a href="#applications">지원서<b id="application-count" hidden></b></a>
-        <a href="#sponsors" data-owner>스폰서</a>
-        <a href="#site" data-owner>사이트 관리</a>
+        <a href="#sponsors" data-manager>스폰서</a>
+        <a href="#site" data-manager>사이트 관리</a>
+        <a href="#me">마이페이지</a>
       </nav>
       <div class="sidebar-foot">
         <a href="join.html" target="_blank" rel="noopener">조인 페이지 ↗</a>
@@ -227,7 +230,7 @@
         <div class="view-head"><h1 id="applications-heading" tabindex="-1">지원서</h1><button type="button" data-refresh>새로고침</button></div>
         <div class="recruitment" id="recruitment">
           <div><strong id="recruitment-state">모집 상태 확인 중</strong><p id="recruitment-detail"></p></div>
-          <button type="button" id="toggle-recruitment" data-owner disabled>모집 상태 변경</button>
+          <button type="button" id="toggle-recruitment" data-manager disabled>모집 상태 변경</button>
         </div>
         <p class="message" id="admin-message" role="status" aria-live="polite"></p>
         <div class="block">
@@ -270,7 +273,7 @@
             <button type="button" id="mail-disconnect" hidden>연결 해제</button>
           </div>
           <p class="message" id="mail-message" role="status" aria-live="polite"></p>
-          <div class="block">
+          <div class="block" data-owner>
             <h3 id="mail-form-title">Gmail 연결</h3>
             <form class="account-form" id="mail-form">
               <label>Gmail 주소<input name="address" type="email" maxlength="254" autocomplete="off" required /></label>
@@ -281,25 +284,39 @@
           </div>
         </section>
 
-        <section class="part" id="accounts" aria-labelledby="accounts-heading">
+        <section class="part" id="accounts" data-owner aria-labelledby="accounts-heading">
           <h2 id="accounts-heading">관리자 계정</h2>
           <p class="message" id="accounts-message" role="status" aria-live="polite"></p>
           <div class="account-list" id="admin-accounts"></div>
           <div class="block">
             <h3>새 관리자 추가</h3>
-            <p class="note">최고 관리자는 모든 메뉴를 쓰고, 팀장은 지원서를 보기만 할 수 있어요.</p>
+            <p class="note">최고 관리자는 모든 메뉴를 쓰고, 관리자는 지원서, 모집 상태, 스폰서를 관리하고 사이트 관리는 보기만 해요. 팀장은 지원서를 보기만 할 수 있어요.</p>
             <form class="account-form" id="admin-create-form">
-              <label>아이디 (3자 이상)<input name="username" type="text" minlength="3" maxlength="80" autocomplete="off" required /></label>
+              <label>아이디 (한글 가능, 2자 이상)<input name="username" type="text" minlength="2" maxlength="80" autocomplete="off" required /></label>
               <label>비밀번호 (12자 이상)<input name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /></label>
-              <label>권한<select name="role"><option value="lead">팀장</option><option value="owner">최고 관리자</option></select></label>
+              <label>권한<select name="role"><option value="lead">팀장</option><option value="manager">관리자</option><option value="owner">최고 관리자</option></select></label>
               <button class="primary" type="submit">추가</button>
             </form>
           </div>
         </section>
       </section>
+
+      <section class="view" id="view-me" aria-labelledby="me-heading" hidden>
+        <div class="view-head"><h1 id="me-heading" tabindex="-1">마이페이지</h1></div>
+        <div class="recruitment plain"><div><strong id="me-name"></strong><p id="me-role"></p></div></div>
+        <p class="message" id="me-message" role="status" aria-live="polite"></p>
+        <div class="block">
+          <h2>아이디 바꾸기</h2>
+          <form class="account-form narrow" id="me-form">
+            <label>새 아이디 (한글 가능, 2자 이상)<input name="username" type="text" minlength="2" maxlength="80" autocomplete="username" required /></label>
+            <button class="primary" type="submit">저장</button>
+          </form>
+          <p class="note">아이디를 바꿔도 비밀번호는 그대로예요.</p>
+        </div>
+      </section>
     </main>
   </div>
   <script src="admin-logo.js?v=20270103-1"></script>
-  <script src="admin.js?v=20270103-5"></script>
+  <script src="admin.js?v=20270103-6"></script>
 </body>
 </html>
