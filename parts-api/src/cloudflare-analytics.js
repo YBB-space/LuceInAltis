@@ -43,7 +43,9 @@ export async function cloudflareUsage(env) {
       dimensions { scriptName }
     }
     d1AnalyticsAdaptiveGroups(limit: 10000, filter: { date_geq: "${day}", date_leq: "${day}" }) {
-      sum { rowsRead rowsWritten readQueries writeQueries queryBatchResponseBytes queryBatchTimeMs }
+      sum { rowsRead rowsWritten readQueries writeQueries queryBatchResponseBytes }
+      count
+      avg { queryBatchTimeMs }
     }
     d1AnalyticsMonthGroups: d1AnalyticsAdaptiveGroups(limit: 10000, filter: { date_geq: "${monthStart}", date_leq: "${day}" }) {
       sum { rowsRead rowsWritten }
@@ -82,7 +84,8 @@ export async function cloudflareUsage(env) {
       requests: sum(account.workersInvocationsAdaptive || [], "requests"),
       errors: sum(account.workersInvocationsAdaptive || [], "errors"),
       subrequests: sum(account.workersInvocationsAdaptive || [], "subrequests"),
-      cpu_time_p99_ms: max(account.workersInvocationsAdaptive || [], "cpuTimeP99"),
+      // cpuTimeP99는 마이크로초 단위입니다.
+      cpu_time_p99_ms: max(account.workersInvocationsAdaptive || [], "cpuTimeP99") / 1000,
       scripts_reported: new Set((account.workersInvocationsAdaptive || []).map((group) => group.dimensions?.scriptName).filter(Boolean)).size,
     },
     d1: {
@@ -91,7 +94,8 @@ export async function cloudflareUsage(env) {
       read_queries: sum(account.d1AnalyticsAdaptiveGroups || [], "readQueries"),
       write_queries: sum(account.d1AnalyticsAdaptiveGroups || [], "writeQueries"),
       response_bytes: sum(account.d1AnalyticsAdaptiveGroups || [], "queryBatchResponseBytes"),
-      query_time_ms: sum(account.d1AnalyticsAdaptiveGroups || [], "queryBatchTimeMs"),
+      // 쿼리 시간은 합계로 제공되지 않아 평균에 횟수를 곱합니다.
+      query_time_ms: (account.d1AnalyticsAdaptiveGroups || []).reduce((total, group) => total + (Number(group.avg?.queryBatchTimeMs) || 0) * (Number(group.count) || 0), 0),
       month_rows_read: sum(account.d1AnalyticsMonthGroups || [], "rowsRead"),
       month_rows_written: sum(account.d1AnalyticsMonthGroups || [], "rowsWritten"),
       storage_bytes: storageAccount ? [...storageByDatabase.values()].reduce((total, db) => total + db.bytes, 0) : null,
