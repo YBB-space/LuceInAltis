@@ -34,10 +34,9 @@
     .done { position: relative; display: grid; place-items: center; min-height: max(680px, calc(100svh - 82px)); padding: 32px var(--ds-gutter) 120px; overflow: hidden; }
     .done canvas { position: absolute; inset: 0; width: 100%; height: 100%; animation: appear-in .8s both; }
     .done-copy { position: relative; display: grid; justify-items: center; gap: 14px; text-align: center; word-break: keep-all; }
-    .ship { position: relative; width: 44px; height: 214px; margin-bottom: 78px; animation: lift 2s .1s cubic-bezier(.3, .55, .15, 1) both; }
-    .ship img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
-    .ship-float { height: 100%; animation: float 3.2s 2.1s ease-in-out infinite alternate; }
-    .ship-flame { position: absolute; top: calc(100% - 3px); left: 50%; width: 12px; height: 54px; margin-left: -6px; border-radius: 40% 40% 50% 50% / 12% 12% 88% 88%; background: linear-gradient(#fff6e2, #f6b27f 28%, rgba(233, 138, 99, .55) 55%, transparent); filter: blur(1.2px); transform-origin: top; animation: burn .13s ease-in-out infinite alternate; }
+    .flight { position: absolute; inset: 0; pointer-events: none; animation: lift 2.3s .1s cubic-bezier(.4, .2, .7, .8) both; }
+    .ship { display: block; width: 40px; height: 250px; margin-inline: auto; overflow: visible; fill: var(--ds-text); }
+    .ship-flame { transform-origin: 20px 181px; animation: burn .16s ease-in-out infinite alternate; }
     .horizon { position: absolute; top: calc(100% - 92px); left: 50%; width: max(1500px, 170vw); aspect-ratio: 1; border-top: 1.5px solid rgba(240, 239, 234, .5); border-radius: 50%; background: #101414; box-shadow: 0 -14px 60px rgba(200, 212, 214, .1); transform: translateX(-50%); animation: sink 2.1s cubic-bezier(.3, .55, .15, 1) both; }
     .done h1 { margin: 0; font-size: clamp(28px, 3.6vw, 38px); line-height: 1.35; outline: none; }
     .done p { margin: 0; color: var(--ds-body); font-size: 16px; line-height: 1.85; }
@@ -47,15 +46,14 @@
     .done p a { color: var(--ds-text); text-underline-offset: 3px; }
     .done .btn { margin-top: 14px; }
     .done strong { color: var(--ds-text); font-weight: 500; overflow-wrap: anywhere; }
-    .done-copy > :not(.ship) { animation: appear .8s 1.7s cubic-bezier(.2, .7, .3, 1) both; }
-    .done-copy > h1:not(.ship) { animation-delay: 1.45s; }
-    @keyframes lift { from { transform: translateY(92vh); } }
+    .done-copy > * { animation: appear .8s 2.1s cubic-bezier(.2, .7, .3, 1) both; }
+    .done-copy > h1 { animation-delay: 1.85s; }
+    @keyframes lift { from { transform: translateY(100%); } 99% { visibility: visible; } to { transform: translateY(-270px); visibility: hidden; } }
     @keyframes sink { from { transform: translate(-50%, -150px); } }
-    @keyframes float { to { transform: translateY(-9px); } }
     @keyframes burn { from { transform: scaleY(.78); opacity: .85; } }
     @keyframes appear-in { from { opacity: 0; } }
     @keyframes appear { from { opacity: 0; transform: translateY(14px); } }
-    @media (prefers-reduced-motion: reduce) { .done :is(canvas, .ship, .ship-float, .ship-flame, .horizon), .done-copy > :not(.ship) { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .done :is(canvas, .horizon), .done-copy > * { animation: none; } .flight { display: none; } }
 
     .apply fieldset { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px 40px; min-width: 0; margin: 0; padding: 40px 0; border: 0; border-top: 1px solid var(--ds-line); }
     .apply form { margin-top: 44px; }
@@ -254,8 +252,14 @@
     <section class="done" id="apply-done" hidden>
       <canvas aria-hidden="true"></canvas>
       <div class="horizon" aria-hidden="true"></div>
+      <div class="flight" aria-hidden="true">
+        <svg class="ship" viewBox="0 0 40 250">
+          <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#e98a63" /><stop offset="1" stop-color="#e98a63" stop-opacity="0" /></linearGradient>
+          <path class="ship-flame" fill="url(#flame)" d="M16 181h8c0 20-1.5 42-4 62-2.5-20-4-42-4-62Z" />
+          <path d="M20 0c3.5 7 5 15 5 25h-10c0-10 1.5-18 5-25ZM15 27h10v55l10 10v12l-10-7v3h-10v-3l-10 7v-12l10-10ZM15 102h10v52l12 10v13h-12v2h-10v-2h-12v-13l12-10Z" />
+        </svg>
+      </div>
       <div class="done-copy">
-        <div class="ship" aria-hidden="true"><div class="ship-float"><span class="ship-flame"></span><img src="assets/images/join-rocket.webp" width="131" height="660" alt="" /></div></div>
         <h1 id="done-title" tabindex="-1">지원해 주셔서 감사합니다</h1>
         <p>지원서가 정상적으로 접수됐어요.<span id="done-mail"><strong id="done-email"></strong> 주소로 확인 메일을 보냈으니 확인해 주세요.</span></p>
         <p class="done-help"><span id="done-mail-help">메일이 오지 않았다면 스팸함을 확인하고 </span><span id="done-plain-help" hidden>궁금한 점이 있으면 </span><a href="mailto:ahnsh5315@gnu.ac.kr">ahnsh5315@gnu.ac.kr</a>로 문의해 주세요.</p>
@@ -281,7 +285,7 @@
   </footer>
 
   <script src="join-stars.js?v=20270103-1"></script>
-  <script src="join-application.js?v=20270103-3"></script>
+  <script src="join-application.js?v=20270103-4"></script>
   <script src="common-layout.js?v=20261025-vehicles1"></script>
 </body>
 </html>

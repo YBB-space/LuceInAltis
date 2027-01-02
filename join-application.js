@@ -58,8 +58,6 @@
       if (!open) return showClosed();
       notice.hidden = true;
       body.hidden = false;
-      // 완료 화면의 로켓 사진을 미리 받아 둡니다.
-      new Image().src = "assets/images/join-rocket.webp";
     } catch (error) {
       showNotice("모집 상태를 불러오지 못했어요", error.message, { retry: true });
     }
