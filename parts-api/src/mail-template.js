@@ -2,7 +2,6 @@
 // 사진은 메일 앱과 상관없이 배경으로 이어지도록 배경색(#0b0d0d)으로 흐려지는 그라데이션을 미리 입혀 두었습니다.
 // 남의 주소로 지원서를 내는 장난에 쓰이지 않도록, 지원자가 직접 쓴 글은 메일에 넣지 않습니다.
 const IMAGES = "https://luceinaltis.kro.kr/assets/images/email";
-const CONTACT = "ahnsh5315@gnu.ac.kr";
 const TRACK_NAMES = { avionics: "에비오닉스", airframe: "동체", mission: "미션" };
 const FONT = "font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;";
 
@@ -28,7 +27,8 @@ ${row.map(({ name, url, mail_logo: logo }) => {
 </tr></table>`).join("\n");
 }
 
-export function receivedMail(track, sponsors) {
+export function receivedMail(track, sponsors, info) {
+  const contact = escapeHtml(info.email);
   const name = TRACK_NAMES[track];
   return {
     subject: "[ALTIS] 지원서가 접수되었습니다",
@@ -43,7 +43,7 @@ ${name} 분야 지원서가 정상적으로 접수되었습니다.
 2. 면접: 문자나 카카오톡으로 일정을 안내드리겠습니다.
 3. 팀 합류: 팀원들과 제작과 시험을 함께합니다.
 
-궁금한 점은 ${CONTACT}로 문의해 주세요.
+궁금한 점은 ${info.email}로 문의해 주세요.
 본인이 지원하지 않았다면 이 메일은 무시하셔도 됩니다.
 
 개인정보처리방침: https://luceinaltis.kro.kr/privacy.html`,
@@ -85,9 +85,9 @@ ${sponsors.length ? `<tr><td align="center" style="padding:60px 24px 0;${FONT}">
 ${sponsorRows(sponsors)}
 </td></tr>` : ""}
 <tr><td align="center" style="padding:36px 24px 24px;${FONT}font-size:13px;line-height:23px;color:#8b918c;">
-궁금한 점은 <a href="mailto:${CONTACT}" style="color:#c1c3bd;">${CONTACT}</a>로 문의해 주세요.<br>
+궁금한 점은 <a href="mailto:${contact}" style="color:#c1c3bd;">${contact}</a>로 문의해 주세요.<br>
 본인이 지원하지 않았다면 이 메일은 무시하셔도 됩니다.<br><br>
-<a href="https://www.instagram.com/altis_official/" style="color:#c1c3bd;">Instagram</a> &nbsp;&nbsp; <a href="https://www.youtube.com/@Luce_1n_ALTIS" style="color:#c1c3bd;">YouTube</a> &nbsp;&nbsp; <a href="https://luceinaltis.kro.kr/privacy.html" style="color:#c1c3bd;">개인정보처리방침</a>
+<a href="https://www.instagram.com/${info.instagram}/" style="color:#c1c3bd;">Instagram</a> &nbsp;&nbsp; <a href="${escapeHtml(info.youtube)}" style="color:#c1c3bd;">YouTube</a> &nbsp;&nbsp; <a href="https://luceinaltis.kro.kr/privacy.html" style="color:#c1c3bd;">개인정보처리방침</a>
 </td></tr>
 </table>
 </td></tr>
