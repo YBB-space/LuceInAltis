@@ -91,8 +91,28 @@ function parseJoinPassword(value) {
 }
 
 function parseJoinRole(value) {
-  if (value !== "owner" && value !== "lead") throw new HttpError(400, "권한을 선택해 주세요.");
+  if (!["owner", "manager", "lead"].includes(value)) throw new HttpError(400, "권한을 선택해 주세요.");
   return value;
+}
+
+// 이미 있는 아이디로 만들거나 바꾸려 하면 알기 쉬운 안내로 바꿉니다.
+async function uniqueUsername(query) {
+  try {
+    return await query;
+  } catch (error) {
+    if (String(error?.message || "").includes("UNIQUE")) throw new HttpError(409, "이미 사용 중인 관리자 아이디예요.");
+    throw error;
+  }
+}
+
+// 팀장은 지원서를 보기만 하고, 관리자는 지원서, 모집 상태, 스폰서를 다루며 사용량과 확인 메일은 보기만 합니다.
+// 여기 적지 않은 기능은 최고 관리자만 쓸 수 있습니다.
+function roleAllows(role, method, path) {
+  if (role === "owner") return true;
+  if (method === "GET" && path === "/api/applications") return true;
+  if (role !== "manager") return false;
+  if (method === "GET" && (path === "/api/join/usage" || path === "/api/join/mail")) return true;
+  return /^\/api\/(applications|recruitment|join\/sponsors)(\/|$)/.test(path);
 }
 
 async function handleJoinAdmin(request, env, url) {
@@ -110,9 +130,12 @@ async function handleJoinAdmin(request, env, url) {
 
   const admin = await requireJoinAdmin(request, env);
   if (url.pathname === "/api/join/me" && request.method === "GET") return json({ username: admin.username, role: admin.role });
-  // 팀장은 지원서를 보기만 합니다. 나머지는 모두 최고 관리자만 할 수 있습니다.
-  const viewing = url.pathname === "/api/applications" && request.method === "GET";
-  if (admin.role !== "owner" && !viewing) throw new HttpError(403, "최고 관리자만 할 수 있어요.");
+  if (url.pathname === "/api/join/me" && request.method === "PUT") {
+    const username = parseJoinUsername((await readBody(request)).username);
+    await uniqueUsername(env.DB.prepare("UPDATE join_admins SET username = ? WHERE id = ?").bind(username, admin.id).run());
+    return json({ username, role: admin.role });
+  }
+  if (!roleAllows(admin.role, request.method, url.pathname)) throw new HttpError(403, "이 계정의 권한으로는 할 수 없어요.");
   if (url.pathname === "/api/join/usage" && request.method === "GET") {
     return json({ ai: await aiUsage(env.DB), cloudflare: await cloudflareUsage(env) });
   }
@@ -130,14 +153,9 @@ async function handleJoinAdmin(request, env, url) {
     const role = parseJoinRole(body.role);
     const salt = randomSalt();
     const hash = await hashJoinPassword(password, salt);
-    try {
-      const created = await env.DB.prepare("INSERT INTO join_admins (username, password_salt, password_hash, role) VALUES (?, ?, ?, ?) RETURNING id, username, role, created_at")
-        .bind(username, salt, hash, role).first();
-      return json(created, 201);
-    } catch (error) {
-      if (String(error?.message || "").includes("UNIQUE")) throw new HttpError(409, "이미 사용 중인 관리자 아이디예요.");
-      throw error;
-    }
+    const created = await uniqueUsername(env.DB.prepare("INSERT INTO join_admins (username, password_salt, password_hash, role) VALUES (?, ?, ?, ?) RETURNING id, username, role, created_at")
+      .bind(username, salt, hash, role).first());
+    return json(created, 201);
   }
   const account = /^\/api\/join\/admins\/(\d+)$/.exec(url.pathname);
   if (account && request.method === "PUT") {

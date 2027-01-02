@@ -17,8 +17,9 @@
   const records = $("application-records");
   const accounts = $("admin-accounts");
   const toggleRecruitment = $("toggle-recruitment");
-  const roleLabels = { owner: "최고 관리자", lead: "팀장" };
-  const VIEWS = ["applications", "sponsors", "site"];
+  const roleLabels = { owner: "최고 관리자", manager: "관리자", lead: "팀장" };
+  const roleDetails = { owner: "모든 메뉴를 쓸 수 있어요.", manager: "지원서, 모집 상태, 스폰서를 관리하고 사이트 관리는 볼 수 있어요.", lead: "지원서를 볼 수 있어요." };
+  const VIEWS = ["applications", "sponsors", "site", "me"];
   const genderLabels = { male: "남성", female: "여성", undisclosed: "응답하지 않음" };
   const militaryLabels = { completed: "복무 완료", not_served: "미복무 / 입영 예정", serving: "복무 중", exempt: "면제", prefer_not_to_say: "응답하지 않음" };
   const trackLabels = { avionics: "에비오닉스", airframe: "동체", mission: "미션" };
@@ -28,6 +29,7 @@
   let filter = "all";
   let recruitmentOpen = false;
   let owner = false;
+  let manager = false; // 최고 관리자도 포함합니다.
 
   const format = (value) => Math.round(Number(value) || 0).toLocaleString("ko-KR");
   // D1은 "2027-01-02 15:04:39"처럼 시간대 표시 없이 UTC로 저장합니다.
@@ -74,10 +76,10 @@
 
   /* 메뉴 */
   function showView(moveFocus = false) {
-    const views = owner ? VIEWS : VIEWS.slice(0, 1);
+    const views = VIEWS.filter((view) => manager || !["sponsors", "site"].includes(view));
     const hash = location.hash.slice(1);
     // #mail처럼 사이트 관리 안의 한 부분을 가리키는 주소면 그 자리로 내려갑니다.
-    const part = owner && ["usage", "mail", "accounts"].includes(hash) ? hash : "";
+    const part = (manager && ["usage", "mail"].includes(hash)) || (owner && hash === "accounts") ? hash : "";
     const target = part ? "site" : hash;
     const current = views.includes(target) ? target : VIEWS[0];
     for (const view of VIEWS) $(`view-${view}`).hidden = view !== current;
@@ -134,7 +136,7 @@
       essay("자기소개", application.introduction),
       essay("지원동기", application.motivation),
       essay("희망 활동", application.desired_activities),
-      ...(owner ? [remove] : []));
+      ...(manager ? [remove] : []));
     toggle.addEventListener("click", () => {
       const open = detail.hidden;
       detail.hidden = !open;
@@ -175,7 +177,7 @@
     $("mail-address").textContent = address || "연결된 Gmail 없음";
     $("mail-detail").textContent = address ? "지원서가 접수되면 이 주소에서 지원자에게 확인 메일을 보내요." : "지원서는 접수되지만 확인 메일은 보내지 않아요.";
     $("mail-form-title").textContent = address ? "보내는 Gmail 바꾸기" : "Gmail 연결";
-    $("mail-disconnect").hidden = !address;
+    $("mail-disconnect").hidden = !address || !owner;
   }
 
   /* 스폰서 */
@@ -452,14 +454,22 @@
     await Promise.all([
       load("applications", (list) => { applications = list; renderApplications(); }, adminMessage),
       load("recruitment", (result) => renderRecruitment(result.open), adminMessage),
-      ...(owner ? [
-        load("join/mail", renderMail, mailMessage),
+      ...(manager ? [
         load("sponsors", renderSponsors, sponsorsMessage),
+        load("join/mail", renderMail, mailMessage),
         load("join/usage", renderUsage, usageMessage),
-        load("join/admins", renderAdmins, accountsMessage),
       ] : []),
+      ...(owner ? [load("join/admins", renderAdmins, accountsMessage)] : []),
     ]);
     for (const button of buttons) button.disabled = false;
+  }
+
+  function renderMe(me) {
+    $("current-admin").hidden = false;
+    $("current-admin").replaceChildren(me.username, el("small", { textContent: roleLabels[me.role] }));
+    $("me-name").textContent = me.username;
+    $("me-role").textContent = `${roleLabels[me.role]} 권한으로 ${roleDetails[me.role]}`;
+    $("me-form").elements.username.value = me.username;
   }
 
   async function showAdmin() {
@@ -472,9 +482,11 @@
       return;
     }
     owner = me.role === "owner";
+    manager = owner || me.role === "manager";
     for (const node of document.querySelectorAll("[data-owner]")) node.hidden = !owner;
-    $("current-admin").hidden = false;
-    $("current-admin").replaceChildren(me.username, el("small", { textContent: roleLabels[me.role] }));
+    for (const node of document.querySelectorAll("[data-manager]")) node.hidden = !manager;
+    renderMe(me);
+    showMessage($("me-message"), "");
     loginPanel.hidden = true;
     adminPanel.hidden = false;
     showView();
@@ -513,6 +525,24 @@
       renderAdmins(await api("join/admins"));
     } catch (error) {
       showMessage(accountsMessage, error.message, true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  $("me-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector("button");
+    button.disabled = true;
+    showMessage($("me-message"), "저장하고 있어요.");
+    try {
+      const me = await api("join/me", { method: "PUT", body: JSON.stringify({ username: form.elements.username.value }) });
+      renderMe(me);
+      showMessage($("me-message"), `아이디를 바꿨어요. 다음 로그인부터 ${me.username} 아이디를 쓰면 돼요.`);
+      if (owner) await load("join/admins", renderAdmins, accountsMessage);
+    } catch (error) {
+      showMessage($("me-message"), error.message, true);
     } finally {
       button.disabled = false;
     }
