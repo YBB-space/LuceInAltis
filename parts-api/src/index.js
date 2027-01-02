@@ -97,6 +97,10 @@ async function handleJoinAdmin(request, env, url) {
   }
 
   const admin = await requireJoinAdmin(request, env);
+  if (url.pathname === "/api/join/usage" && request.method === "GET") {
+    const applicationsToday = await env.DB.prepare("SELECT COUNT(*) AS count FROM applications WHERE date(submitted_at) = date('now')").first("count");
+    return json({ ai: await aiUsage(env.DB), applications_today: Number(applicationsToday) || 0 });
+  }
   if (url.pathname === "/api/join/admins" && request.method === "GET") {
     const { results } = await env.DB.prepare("SELECT id, username, created_at FROM join_admins ORDER BY id").all();
     return json(results.map((row) => ({ ...row, current: row.id === admin.id })));

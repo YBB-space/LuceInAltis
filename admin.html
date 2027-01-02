@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>운영자 관리 | ALTIS</title>
+  <link rel="icon" href="assets/images/altis_logo.png" type="image/png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;600&family=Sora:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root { color-scheme: dark; font-family: "The Future", "Sora", "Noto Sans KR", sans-serif; background: #090b0b; color: #f1f1ef; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; }
+    a { color: inherit; }
+    header { border-bottom: 1px solid rgba(255,255,255,.12); }
+    .topbar { width: min(1180px, calc(100% - 48px)); min-height: 76px; margin: auto; display: flex; align-items: center; justify-content: space-between; }
+    .brand img { width: auto; height: 36px; display: block; filter: brightness(0) invert(1); }
+    .back { color: rgba(255,255,255,.68); font-size: 13px; text-decoration: none; }
+    main { width: min(920px, calc(100% - 48px)); margin: auto; padding: clamp(56px, 8vw, 104px) 0 90px; }
+    .kicker { margin: 0 0 14px; color: #929896; font: 12px/1.5 "IBM Plex Mono", monospace; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(34px, 5vw, 56px); letter-spacing: -.045em; }
+    .lead { max-width: 65ch; margin: 18px 0 42px; color: #aeb5b1; font-size: 14px; line-height: 1.8; }
+    .panel { padding: 24px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.025); }
+    .login { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+    label { display: grid; gap: 8px; color: #bfc4c1; font-size: 13px; }
+    input { min-width: min(340px, calc(100vw - 84px)); min-height: 48px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.18); border-radius: 3px; outline: 0; background: rgba(255,255,255,.035); color: #fff; font: inherit; }
+    input:focus { border-color: rgba(255,255,255,.56); }
+    button, select { min-height: 42px; padding: 9px 13px; border: 1px solid rgba(255,255,255,.2); border-radius: 3px; background: transparent; color: #f1f1ef; font: inherit; cursor: pointer; }
+    button:hover, select:hover { border-color: rgba(255,255,255,.5); }
+    button.primary { min-height: 48px; padding-inline: 20px; background: #eee; border-color: #eee; color: #111; }
+    button:disabled { opacity: .5; cursor: wait; }
+    .message { min-height: 1.5em; margin: 14px 0 0; color: #aeb5b1; font-size: 13px; line-height: 1.6; }
+    .message[data-state="error"] { color: #ff9c85; }
+    .admin-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 32px 0 24px; padding-bottom: 22px; border-bottom: 1px solid rgba(255,255,255,.14); }
+    .account-tools { display: grid; grid-template-columns: 1fr; gap: 18px; margin: 28px 0 34px; padding: 22px; border: 1px solid rgba(255,255,255,.14); }
+    .account-tools h2 { margin: 0; font-size: 18px; }
+    .account-form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+    .account-form input { min-width: 0; width: min(260px, 100%); }
+    .account-list { display: grid; gap: 8px; }
+    .account-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.1); color: #c3c8c5; font-size: 13px; }
+    .cloudflare-panel { margin: 28px 0 34px; padding: 22px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.025); }
+    .cloudflare-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    .cloudflare-heading h2 { margin: 0; font-size: 18px; }
+    .cloudflare-heading a { color: #d7dbd8; font-size: 12px; text-underline-offset: 3px; }
+    .cloudflare-cards { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+    .cloud-card { min-height: 128px; padding: 16px; border: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.12); }
+    .cloud-card small { color: #929896; font: 11px/1.5 "IBM Plex Mono", monospace; letter-spacing: .06em; text-transform: uppercase; }
+    .cloud-card strong { display: block; margin-top: 12px; font-size: 19px; font-weight: 500; }
+    .cloud-card p { margin: 8px 0 0; color: #aeb5b1; font-size: 12px; line-height: 1.6; }
+    .usage-track { height: 4px; margin-top: 14px; background: rgba(255,255,255,.12); }
+    .usage-track i { display: block; height: 100%; width: 0; background: #d9ddd9; transition: width .25s ease; }
+    .cloud-note { margin: 16px 0 0; color: #8f9793; font-size: 11px; line-height: 1.7; }
+    .account-row small { color: #858d89; }
+    .state { margin-right: auto; color: #bfc4c1; font-size: 14px; }
+    .state strong { color: #fff; }
+    .records { display: grid; border-top: 1px solid rgba(255,255,255,.14); }
+    .record { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 22px; padding: 24px 0; border-bottom: 1px solid rgba(255,255,255,.14); }
+    .record h2 { margin: 0 0 6px; font-size: 21px; }
+    .record p { margin: 8px 0; color: #bfc4c1; font-size: 13px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .record .meta { margin-top: 0; color: #89908d; font: 11px/1.5 "IBM Plex Mono", monospace; }
+    .record a { text-underline-offset: 3px; }
+    .record-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+    .record-actions select { min-width: 124px; }
+    .empty { padding: 24px 0; color: #89908d; font-size: 13px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 600px) {
+      .topbar, main { width: calc(100% - 36px); }
+      .panel { padding: 18px; }
+      .login { align-items: stretch; flex-direction: column; }
+      .login label, .login input, .login button { width: 100%; }
+      .admin-tools { align-items: stretch; flex-direction: column; }
+      .cloudflare-heading { align-items: flex-start; flex-direction: column; }
+      .cloudflare-cards { grid-template-columns: 1fr; }
+      .account-form { align-items: stretch; flex-direction: column; }
+      .account-form label, .account-form input, .account-form button { width: 100%; }
+      .state { margin: 0 0 8px; }
+      .record { grid-template-columns: 1fr; }
+      .record-actions { align-items: flex-start; flex-direction: row; flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <header><div class="topbar"><a class="brand" href="index.html" aria-label="ALTIS 홈"><img src="assets/images/altis_logo.png" alt="ALTIS" /></a><a class="back" href="join.html">조인 페이지 ↗</a></div></header>
+  <main>
+    <p class="kicker">ALTIS · OPERATIONS</p>
+    <h1>운영자 관리</h1>
+    <p class="lead">사이트 운영 현황과 부원 모집을 관리합니다. Cloudflare 계정 전체의 청구 금액은 이 화면에서 직접 조회하지 않으며, 현재 적용된 사이트 보호 한도와 사용량을 보여줍니다.</p>
+    <section class="panel" id="login-panel" aria-labelledby="login-title">
+      <form class="login" id="admin-login">
+        <label>관리자 아이디<input name="username" type="text" autocomplete="username" required /></label>
+        <label id="login-title">관리자 비밀번호<input name="password" type="password" autocomplete="current-password" required /></label>
+        <button class="primary" type="submit">관리자 로그인</button>
+      </form>
+      <p class="message" id="login-message" role="status" aria-live="polite"></p>
+    </section>
+    <section id="admin-panel" hidden>
+      <section class="cloudflare-panel" aria-labelledby="cloudflare-heading">
+        <div class="cloudflare-heading"><h2 id="cloudflare-heading">Cloudflare · 사용량 보호</h2><a href="https://dash.cloudflare.com/f3116cc2bcbc10502696fd9aa44e2553/workers-and-pages" target="_blank" rel="noopener noreferrer">Cloudflare 대시보드 ↗</a></div>
+        <div class="cloudflare-cards">
+          <article class="cloud-card"><small>AI 사용량 · UTC 하루 기준</small><strong id="ai-usage-value">불러오는 중</strong><div class="usage-track" role="progressbar" aria-label="오늘 AI 보호 한도 사용량" aria-valuemin="0" aria-valuemax="9000" aria-valuenow="0"><i id="ai-usage-bar"></i></div><p>사이트 내부 보호 한도 9,000 / 무료 제공량 10,000 뉴런</p></article>
+          <article class="cloud-card"><small>지원서 접수</small><strong id="application-usage-value">불러오는 중</strong><p>IP별 분당 5회로 제한 · 모집 마감 시 접수 차단</p></article>
+          <article class="cloud-card"><small>API 요청 제한</small><strong>로그인 10 · 검색 30</strong><p>각 IP별 분당 기준 · 이용 기록 등록은 분당 30회</p></article>
+        </div>
+        <p class="cloud-note">Workers Free 기준 참고: Worker 요청 100,000회/일, D1 읽기 500만 행/일·쓰기 100,000행/일·저장 공간 5GB, Workers AI 무료 제공량 10,000 뉴런/일. 계정 요금제 및 실제 누적량은 Cloudflare 대시보드에서 확인하세요. 이 화면의 사이트 내부 한도는 Cloudflare 계정 전체 청구 한도를 대신하지 않습니다.</p>
+      </section>
+      <div class="admin-tools">
+        <p class="state" id="recruitment-state">모집 상태 확인 중</p>
+        <button type="button" id="toggle-recruitment">모집 상태 변경</button>
+        <button type="button" id="refresh-applications">새로고침</button>
+        <button type="button" id="admin-logout">로그아웃</button>
+      </div>
+      <p class="message" id="admin-message" role="status" aria-live="polite"></p>
+      <section class="account-tools" aria-labelledby="accounts-heading">
+        <h2 id="accounts-heading">관리자 계정</h2>
+        <form class="account-form" id="admin-create-form">
+          <label>새 아이디<input name="username" type="text" minlength="3" maxlength="80" autocomplete="off" required /></label>
+          <label>임시 비밀번호<input name="password" type="password" minlength="12" maxlength="200" autocomplete="new-password" required /></label>
+          <button class="primary" type="submit">관리자 추가</button>
+        </form>
+        <p class="message" id="accounts-message" role="status" aria-live="polite"></p>
+        <div class="account-list" id="admin-accounts"></div>
+      </section>
+      <div class="records" id="application-records" aria-live="polite"></div>
+    </section>
+  </main>
+  <script src="admin.js?v=20270102-3"></script>
+</body>
+</html>
