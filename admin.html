@@ -167,9 +167,20 @@
 
     .row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 
+    /* 변경 로그 */
+    .part h2 { font-size: 20px; }
+    .log-list { margin: 0; padding: 0; border-top: 1px solid var(--line); list-style: none; }
+    .log-list li { display: grid; grid-template-columns: 148px 190px 100px minmax(0, 1fr); gap: 4px 20px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+    .log-list time, .log-list small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .log-list .empty { display: block; }
+    .log-list p { white-space: pre-line; overflow-wrap: anywhere; }
+    .log-list .name { min-width: 0; overflow-wrap: anywhere; }
+    .log-list .area { color: var(--body); }
+    #logs-more { justify-self: start; }
+
     /* 사이트 정보 */
     .info-list { margin: 0; border-top: 1px solid var(--line); }
-    .info-list > div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+    .info-list > div { display: grid; grid-template-columns: 160px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
     .info-list dt { color: var(--muted); }
     .info-list dd { margin: 0; overflow-wrap: anywhere; }
 
@@ -183,6 +194,17 @@
     dialog select { min-height: 48px; }
     .dialog-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
     .dialog-foot button { min-height: 48px; padding-inline: 20px; }
+
+    /* 첫 로그인 안내 */
+    .welcome { width: min(520px, calc(100% - 32px)); }
+    .welcome h2 { margin-bottom: 8px; font-size: 22px; }
+    .welcome h2:focus { outline: none; }
+    .welcome > p { color: var(--body); }
+    .welcome dl { margin: 22px 0; border-top: 1px solid var(--line); }
+    .welcome dl > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line-soft); }
+    .welcome dt { font-weight: 500; }
+    .welcome dd { margin: 0; color: var(--body); }
+    .welcome .dialog-foot { margin-top: 24px; }
 
     @media (max-width: 860px) {
       .app { display: block; }
@@ -209,7 +231,11 @@
       .sponsor-form .link { grid-column: 1 / -1; grid-row: 3; }
       .charts { grid-template-columns: minmax(0, 1fr); }
       .part { scroll-margin-top: 110px; }
-      .info-list > div { grid-template-columns: 96px minmax(0, 1fr); }
+      .log-list li { grid-template-columns: minmax(0, 1fr) auto; }
+      .log-list time { grid-column: 2; grid-row: 1; }
+      .log-list .area { grid-column: 1 / -1; color: var(--muted); }
+      .log-list p { grid-column: 1 / -1; }
+      .info-list > div { grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
   </style>
@@ -268,7 +294,7 @@
       </section>
 
       <section class="view" id="view-info" aria-labelledby="info-heading" hidden>
-        <div class="view-head"><h1 id="info-heading" tabindex="-1">사이트 정보</h1><button type="button" id="info-edit" data-dialog="info-dialog" disabled>정보 바꾸기</button></div>
+        <div class="view-head"><h1 id="info-heading" tabindex="-1">사이트 정보</h1></div>
         <p class="note">모든 페이지의 메뉴와 맨 아래, 지원 확인 메일에 나오는 연락처예요.</p>
         <p class="message" id="info-message" role="status" aria-live="polite"></p>
         <dl class="info-list" id="info-list"></dl>
@@ -304,6 +330,13 @@
           <p class="message" id="accounts-message" role="status" aria-live="polite"></p>
           <div class="account-list" id="admin-accounts"></div>
         </section>
+
+        <section class="part" id="logs" data-owner aria-labelledby="logs-heading">
+          <div><h2 id="logs-heading">변경 로그</h2><p class="note">운영자 페이지에서 바꾼 내용이에요. 최고 관리자만 볼 수 있어요.</p></div>
+          <p class="message" id="logs-message" role="status" aria-live="polite"></p>
+          <ol class="log-list" id="log-list"></ol>
+          <button type="button" id="logs-more" hidden>더 보기</button>
+        </section>
       </section>
 
       <section class="view" id="view-me" aria-labelledby="me-heading" hidden>
@@ -314,6 +347,13 @@
     </main>
   </div>
 
+  <dialog class="welcome" id="welcome-dialog" aria-labelledby="welcome-title">
+    <h2 id="welcome-title" tabindex="-1" autofocus></h2>
+    <p id="welcome-intro"></p>
+    <dl id="welcome-guide"></dl>
+    <p id="welcome-log"></p>
+    <div class="dialog-foot"><button class="primary" type="button" data-close>시작하기</button></div>
+  </dialog>
   <dialog id="mail-dialog" aria-labelledby="mail-dialog-title">
     <h2 id="mail-dialog-title">메일 바꾸기</h2>
     <form>
@@ -356,13 +396,9 @@
     </form>
   </dialog>
   <dialog id="info-dialog" aria-labelledby="info-dialog-title">
-    <h2 id="info-dialog-title">사이트 정보 바꾸기</h2>
+    <h2 id="info-dialog-title"></h2>
     <form>
-      <label>이메일<input name="email" type="email" maxlength="254" autocomplete="off" required /></label>
-      <label>인스타그램 아이디<input name="instagram" type="text" maxlength="100" autocomplete="off" required /></label>
-      <label>유튜브 주소<input name="youtube" type="text" inputmode="url" maxlength="200" autocomplete="off" required /></label>
-      <label>주소 (한국어)<input name="address" type="text" maxlength="100" autocomplete="off" required /></label>
-      <label>주소 (영어)<input name="address_en" type="text" maxlength="100" autocomplete="off" required /></label>
+      <label><span id="info-dialog-label"></span><input name="value" autocomplete="off" required /></label>
       <p class="message" role="status" aria-live="polite"></p>
       <div class="dialog-foot"><button type="button" data-close>취소</button><button class="primary" type="submit">저장</button></div>
     </form>
@@ -373,6 +409,6 @@
   </dialog>
 
   <script src="admin-logo.js?v=20270103-1"></script>
-  <script src="admin.js?v=20270103-7"></script>
+  <script src="admin.js?v=20270103-8"></script>
 </body>
 </html>
