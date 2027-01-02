@@ -28,7 +28,9 @@ ${name} 분야 지원서가 정상적으로 접수되었습니다.
 3. 팀 합류: 팀원들과 제작과 시험을 함께합니다.
 
 궁금한 점은 ${CONTACT}로 문의해 주세요.
-본인이 지원하지 않았다면 이 메일은 무시하셔도 됩니다.`,
+본인이 지원하지 않았다면 이 메일은 무시하셔도 됩니다.
+
+개인정보처리방침: https://luceinaltis.kro.kr/privacy.html`,
     html: `<!doctype html>
 <html lang="ko">
 <head>
@@ -64,7 +66,7 @@ ${step(3, "팀 합류", "팀원들과 제작과 시험을 함께합니다.")}
 <tr><td align="center" style="padding:44px 24px 24px;${FONT}font-size:13px;line-height:23px;color:#8b918c;">
 궁금한 점은 <a href="mailto:${CONTACT}" style="color:#c1c3bd;">${CONTACT}</a>로 문의해 주세요.<br>
 본인이 지원하지 않았다면 이 메일은 무시하셔도 됩니다.<br><br>
-<a href="https://www.instagram.com/altis_official/" style="color:#c1c3bd;">Instagram</a> &nbsp;&nbsp; <a href="https://www.youtube.com/@Luce_1n_ALTIS" style="color:#c1c3bd;">YouTube</a>
+<a href="https://www.instagram.com/altis_official/" style="color:#c1c3bd;">Instagram</a> &nbsp;&nbsp; <a href="https://www.youtube.com/@Luce_1n_ALTIS" style="color:#c1c3bd;">YouTube</a> &nbsp;&nbsp; <a href="https://luceinaltis.kro.kr/privacy.html" style="color:#c1c3bd;">개인정보처리방침</a>
 </td></tr>
 </table>
 </td></tr>
