@@ -44,7 +44,7 @@
     $("done-mail").hidden = !mail;
     $("done-mail-help").hidden = !mail;
     $("done-plain-help").hidden = mail;
-    document.querySelector(".apply").hidden = true;
+    document.querySelector(".apply-page").hidden = true;
     $("apply-done").hidden = false;
     altisStars($("apply-done").querySelector("canvas"));
     scrollTo(0, 0);

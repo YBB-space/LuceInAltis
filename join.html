@@ -23,7 +23,9 @@
   <style>
     body { margin: 0; }
     [hidden] { display: none !important; }
-    .apply { width: 100%; max-width: 980px; margin-inline: auto; padding: clamp(48px, 7vw, 88px) var(--ds-gutter) clamp(72px, 9vw, 120px); word-break: keep-all; }
+    .apply-page { position: relative; isolation: isolate; }
+    .apply-page::before { content: ""; position: absolute; inset: 0 0 auto; z-index: -1; height: clamp(360px, 48vw, 620px); background: linear-gradient(90deg, rgba(11, 13, 13, .82), rgba(11, 13, 13, .38)), url("assets/images/altis_fam_img.png") center 56% / max(104%, 1000px) auto no-repeat; filter: saturate(.85) brightness(.8); mask-image: linear-gradient(#000 25%, transparent); }
+    .apply { width: 100%; max-width: 980px; margin-inline: auto; padding: clamp(72px, 11vw, 150px) var(--ds-gutter) clamp(72px, 9vw, 120px); word-break: keep-all; }
     .apply h1 { margin: 0; font-size: clamp(32px, 4.4vw, 46px); line-height: 1.2; }
     .apply p { margin: 0; }
     .apply-lead { margin-top: 14px !important; color: var(--ds-body); font-size: 15px; }
@@ -41,6 +43,7 @@
     .done h1 { margin: 0; font-size: clamp(28px, 3.6vw, 38px); line-height: 1.35; outline: none; }
     .done p { margin: 0; color: var(--ds-body); font-size: 16px; line-height: 1.85; }
     .done p > span { display: block; }
+    .done .done-wish { margin-bottom: 18px; color: var(--ds-text); font-size: clamp(17px, 1.6vw, 20px); line-height: 1.6; text-wrap: balance; }
     .done .done-help { color: var(--ds-muted); font-size: 14px; }
     .done .done-help span { display: inline; }
     .done p a { color: var(--ds-text); text-underline-offset: 3px; }
@@ -83,13 +86,14 @@
     .consent { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; color: var(--ds-body); font-size: 14px; line-height: 1.75; cursor: pointer; }
     .consent input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: #e5e2da; }
     .consent a { text-underline-offset: 3px; }
-    .submit { display: grid; justify-items: start; gap: 14px; }
-    .submit .btn { min-width: 180px; min-height: 52px; font-size: 15px; }
-    .submit .btn:disabled { opacity: .55; cursor: wait; }
+    .submit { display: grid; gap: 14px; }
+    .apply-end { display: grid; justify-items: center; gap: 14px; padding-top: 40px; border-top: 1px solid var(--ds-line); text-align: center; }
+    .apply-end .btn { min-width: 220px; min-height: 52px; font-size: 15px; }
+    .apply-end .btn:disabled { opacity: .55; cursor: wait; }
     @media (max-width: 760px) {
       .apply fieldset { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 32px 0; }
       .fields { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-      .submit .btn { width: 100%; }
+      .apply-end .btn { width: 100%; }
     }
   </style>
 </head>
@@ -153,6 +157,7 @@
   </header>
 
   <main>
+  <div class="apply-page">
   <div class="apply">
     <h1>지원서 작성</h1>
 
@@ -236,17 +241,20 @@
           </div>
         </fieldset>
         <fieldset>
-          <h2>동의 및 제출</h2>
+          <h2>개인정보 동의</h2>
           <div class="submit">
             <label class="consent"><input name="consent" type="checkbox" required aria-describedby="e-consent" /><span>지원서 검토와 모집 관련 연락을 위해 이름, 성별, 군 복무 상태(남성 선택 시), 학번, 전화번호, 이메일, 지원 팀, 자기소개, 지원동기, 희망 활동 정보를 수집·이용하는 데 동의합니다. 모집 절차가 끝나면 지원 정보는 삭제합니다. <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a></span></label>
             <p class="error" id="e-consent"></p>
             <label class="trap" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
-            <button class="btn primary" type="submit">지원서 제출</button>
-            <p class="error" id="application-status" role="alert"></p>
           </div>
         </fieldset>
+        <div class="apply-end">
+          <button class="btn primary" type="submit">지원서 제출</button>
+          <p class="error" id="application-status" role="alert"></p>
+        </div>
       </form>
     </div>
+  </div>
   </div>
 
     <section class="done" id="apply-done" hidden>
@@ -261,6 +269,7 @@
       </div>
       <div class="done-copy">
         <h1 id="done-title" tabindex="-1">지원해 주셔서 감사합니다</h1>
+        <p class="done-wish">알티스와 함께 높은 곳에서 밝게 빛날 여정을 만들어 가길 바랍니다.</p>
         <p>지원서가 정상적으로 접수됐어요.<span id="done-mail"><strong id="done-email"></strong> 주소로 확인 메일을 보냈으니 확인해 주세요.</span></p>
         <p class="done-help"><span id="done-mail-help">메일이 오지 않았다면 스팸함을 확인하고 </span><span id="done-plain-help" hidden>궁금한 점이 있으면 </span><a href="mailto:ahnsh5315@gnu.ac.kr">ahnsh5315@gnu.ac.kr</a>로 문의해 주세요.</p>
         <a class="btn" href="index.html">홈으로</a>
@@ -285,7 +294,7 @@
   </footer>
 
   <script src="join-stars.js?v=20270103-1"></script>
-  <script src="join-application.js?v=20270103-4"></script>
+  <script src="join-application.js?v=20270103-5"></script>
   <script src="common-layout.js?v=20261025-vehicles1"></script>
 </body>
 </html>
