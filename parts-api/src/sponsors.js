@@ -74,6 +74,64 @@ async function reorder(env, id, position) {
   if (ids.length) await env.DB.batch(ids.map((each, index) => env.DB.prepare("UPDATE sponsors SET position = ? WHERE id = ?").bind(index + 1, each)));
 }
 
+const readSponsor = (env, id) => env.DB.prepare("SELECT id, name, url, logo, mail_logo, width, height, position, version FROM sponsors WHERE id = ?").bind(id).first();
+
+// 기록에는 바꾼 항목만 남깁니다. 로고는 그림 대신 version으로 견주고, 되돌릴 때 쓸 이전 그림은 before에만 넣습니다.
+function sponsorUndo(before, after) {
+  const undo = { id: after.id, before: {}, after: {} };
+  for (const key of ["name", "url", "position", "version"]) {
+    if (before[key] !== after[key]) [undo.before[key], undo.after[key]] = [before[key], after[key]];
+  }
+  if ("version" in undo.before) for (const key of ["logo", "mail_logo", "width", "height"]) undo.before[key] = before[key];
+  return undo;
+}
+
+const sponsorChanges = (from, to) => describeChanges([["이름", from.name, to.name], ["웹사이트", from.url, to.url], ["우선순위", from.position, to.position]]);
+
+// before가 없으면 추가한 기록, after가 없으면 삭제한 기록입니다.
+export async function planSponsorUndo(env, { id, before, after }) {
+  const now = await readSponsor(env, id);
+  if (!after) {
+    if (now) throw new HttpError(409, "이미 목록에 있는 스폰서예요.");
+    return {
+      text: `${before.name} 다시 추가`,
+      stale: false,
+      undo: { id, before: null, after: { name: before.name, url: before.url, version: before.version } },
+      async apply() {
+        const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM sponsors").first("count");
+        if (Number(count) >= MAX_SPONSORS) throw new HttpError(400, `스폰서는 ${MAX_SPONSORS}곳까지 등록할 수 있어요.`);
+        // 같은 번호로 되살려야 그 전의 기록도 이 스폰서를 가리킵니다.
+        await env.DB.prepare("INSERT INTO sponsors (id, name, url, logo, mail_logo, width, height, position, version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+          .bind(id, before.name, before.url, before.logo, before.mail_logo, before.width, before.height, MAX_SPONSORS + 1, before.version).run();
+        await reorder(env, id, before.position);
+      },
+    };
+  }
+  if (!now) throw new HttpError(409, before ? "지금은 삭제된 스폰서예요. 삭제한 기록을 먼저 되돌려 주세요." : "이미 삭제된 스폰서예요.");
+  const stale = Object.keys(after).some((key) => now[key] !== after[key]);
+  if (!before) {
+    return {
+      text: `${now.name} 삭제`, stale, undo: { id, before: now, after: null },
+      async apply() {
+        await env.DB.prepare("DELETE FROM sponsors WHERE id = ?").bind(id).run();
+        await reorder(env);
+      },
+    };
+  }
+  const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM sponsors").first("count");
+  const next = { ...now, ...before, version: now.version + ("version" in before ? 1 : 0) };
+  next.position = Math.min(next.position, count);
+  const changes = [sponsorChanges(now, next), before.logo && before.logo !== now.logo && "로고를 이전 로고로 바꿈"].filter(Boolean).join("\n");
+  return {
+    text: changes && `${now.name}\n${changes}`, stale, undo: sponsorUndo(now, next),
+    async apply() {
+      await env.DB.prepare("UPDATE sponsors SET name = ?, url = ?, logo = ?, mail_logo = ?, width = ?, height = ?, version = ? WHERE id = ?")
+        .bind(next.name, next.url, next.logo, next.mail_logo, next.width, next.height, next.version, id).run();
+      if (next.position !== now.position) await reorder(env, id, next.position);
+    },
+  };
+}
+
 // 운영자 페이지의 "스폰서" 메뉴. 바꾼 뒤의 전체 목록을 돌려줍니다.
 export async function adminSponsors(request, env, url, log) {
   const match = /^\/api\/join\/sponsors(?:\/(\d+))?$/.exec(url.pathname);
@@ -89,13 +147,13 @@ export async function adminSponsors(request, env, url, log) {
     const created = await env.DB.prepare("INSERT INTO sponsors (name, url, logo, mail_logo, width, height, position) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")
       .bind(name, link, logo.text, mail.text, logo.width, logo.height, MAX_SPONSORS + 1).first("id");
     await reorder(env, created, position);
-    await log("스폰서", `${name} 추가`);
+    await log("스폰서", `${name} 추가`, { id: created, before: null, after: { name, url: link, version: 1 } });
     return json(await listSponsors(env, url.origin), 201);
   }
   if (request.method === "PUT" && id) {
     const body = await readBody(request);
     const { name, url: link, position } = parseSponsor(body);
-    const before = await env.DB.prepare("SELECT name, url, position, (SELECT COUNT(*) FROM sponsors) AS count FROM sponsors WHERE id = ?").bind(id).first();
+    const before = await readSponsor(env, id);
     const update = [env.DB.prepare("UPDATE sponsors SET name = ?, url = ? WHERE id = ? RETURNING id").bind(name, link, id)];
     if (body.logo) {
       const logo = parsePng(body.logo);
@@ -106,15 +164,16 @@ export async function adminSponsors(request, env, url, log) {
     const [updated] = await env.DB.batch(update);
     if (!updated.results.length) throw new HttpError(404, "이미 삭제된 스폰서예요.");
     await reorder(env, id, position);
-    const changes = describeChanges([["이름", before.name, name], ["웹사이트", before.url, link], ["우선순위", before.position, Math.min(position, before.count)]]);
-    if (changes || body.logo) await log("스폰서", [`${before.name} 수정`, changes, body.logo && "로고를 바꿈"].filter(Boolean).join("\n"));
+    const after = await readSponsor(env, id);
+    const changes = sponsorChanges(before, after);
+    if (changes || body.logo) await log("스폰서", [`${before.name} 수정`, changes, body.logo && "로고를 바꿈"].filter(Boolean).join("\n"), sponsorUndo(before, after));
     return json(await listSponsors(env, url.origin));
   }
   if (request.method === "DELETE" && id) {
-    const removed = await env.DB.prepare("DELETE FROM sponsors WHERE id = ? RETURNING name").bind(id).first();
+    const removed = await env.DB.prepare("DELETE FROM sponsors WHERE id = ? RETURNING id, name, url, logo, mail_logo, width, height, position, version").bind(id).first();
     if (!removed) throw new HttpError(404, "이미 삭제된 스폰서예요.");
     await reorder(env);
-    await log("스폰서", `${removed.name} 삭제`);
+    await log("스폰서", `${removed.name} 삭제`, { id, before: removed, after: null });
     return json(await listSponsors(env, url.origin));
   }
   throw new HttpError(405, "할 수 없는 요청이에요.");

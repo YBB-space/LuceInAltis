@@ -174,13 +174,18 @@
     /* 변경 로그 */
     .part h2 { font-size: 20px; }
     .log-list { margin: 0; padding: 0; border-top: 1px solid var(--line); list-style: none; }
-    .log-list li { display: grid; grid-template-columns: 148px 190px 100px minmax(0, 1fr); gap: 4px 20px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
+    .log-list li { display: grid; grid-template-columns: 148px 180px 84px minmax(0, 1fr) 76px; gap: 4px 20px; align-items: start; padding: 14px 0; border-bottom: 1px solid var(--line-soft); font-size: 13px; }
     .log-list time, .log-list small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
     .log-list .empty { display: block; }
+    .log-list .undo { min-height: 32px; margin: -6px 0; padding: 4px 10px; font-size: 13px; }
+    .undo-text { white-space: pre-line; overflow-wrap: anywhere; color: var(--text); }
     .log-list p { white-space: pre-line; overflow-wrap: anywhere; }
     .log-list .name { min-width: 0; overflow-wrap: anywhere; }
     .log-list .area { color: var(--body); }
-    #logs-more { justify-self: start; }
+    #logs-more { margin-top: 16px; }
+    dialog.large { width: min(1120px, calc(100% - 32px)); }
+    .log-scroll { height: calc(100dvh - 240px); overflow-y: auto; padding-right: 12px; }
+    #logs-title:focus { outline: none; }
 
     /* 사이트 정보 */
     .info-list { margin: 0; border-top: 1px solid var(--line); }
@@ -239,6 +244,7 @@
       .log-list time { grid-column: 2; grid-row: 1; }
       .log-list .area { grid-column: 1 / -1; color: var(--muted); }
       .log-list p { grid-column: 1 / -1; }
+      .log-list .undo { justify-self: start; margin: 6px 0 0; }
       .info-list > div { grid-template-columns: 96px minmax(0, 1fr) auto; gap: 12px; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -353,10 +359,7 @@
         </section>
 
         <section class="part" id="logs" data-owner aria-labelledby="logs-heading">
-          <div><h2 id="logs-heading">변경 로그</h2><p class="note">운영자 페이지에서 바꾼 내용이에요. 최고 관리자만 볼 수 있어요.</p></div>
-          <p class="message" id="logs-message" role="status" aria-live="polite"></p>
-          <ol class="log-list" id="log-list"></ol>
-          <button type="button" id="logs-more" hidden>더 보기</button>
+          <div class="view-head"><div><h2 id="logs-heading">변경 로그</h2><p class="note">운영자 페이지에서 바꾼 내용이에요. 최고 관리자만 볼 수 있어요.</p></div><button type="button" data-dialog="logs-dialog">보기</button></div>
         </section>
       </section>
 
@@ -416,6 +419,31 @@
       <div class="dialog-foot"><button type="button" data-close>닫기</button><button class="primary" type="button" id="link-copy">링크 복사</button></div>
     </div>
   </dialog>
+  <dialog id="logs-dialog" aria-labelledby="logs-title">
+    <h2 id="logs-title" tabindex="-1">변경 로그</h2>
+    <form id="logs-form">
+      <label>내 비밀번호<input name="password" type="password" maxlength="200" autocomplete="current-password" required /></label>
+      <p class="message" role="status" aria-live="polite"></p>
+      <div class="dialog-foot"><button type="button" data-close>취소</button><button class="primary" type="submit">확인</button></div>
+    </form>
+    <div id="logs-view" hidden>
+      <div class="log-scroll" tabindex="0" role="region" aria-labelledby="logs-title">
+        <ol class="log-list" id="log-list"></ol>
+        <button type="button" id="logs-more" hidden>더 보기</button>
+      </div>
+      <p class="message" id="logs-message" role="status" aria-live="polite"></p>
+      <div class="dialog-foot"><button type="button" data-close>닫기</button></div>
+    </div>
+  </dialog>
+  <dialog id="undo-dialog" aria-labelledby="undo-title">
+    <h2 id="undo-title">이 변경을 되돌릴까요?</h2>
+    <form>
+      <p class="undo-text" id="undo-text"></p>
+      <p class="note" id="undo-stale" hidden>이 변경 뒤에 같은 값을 또 바꾼 적이 있어요. 되돌리면 나중에 바꾼 값도 사라져요.</p>
+      <p class="message" role="status" aria-live="polite"></p>
+      <div class="dialog-foot"><button type="button" data-close>취소</button><button class="primary" type="submit">되돌리기</button></div>
+    </form>
+  </dialog>
   <dialog id="username-dialog" aria-labelledby="username-dialog-title">
     <h2 id="username-dialog-title">아이디 바꾸기</h2>
     <form>
@@ -450,6 +478,6 @@
   </dialog>
 
   <script src="admin-logo.js?v=20270103-1"></script>
-  <script src="admin.js?v=20270103-10"></script>
+  <script src="admin.js?v=20270103-11"></script>
 </body>
 </html>

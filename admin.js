@@ -106,10 +106,8 @@
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       if (response.status === 401 && path !== "join/login") showLogin("로그인이 만료됐어요. 다시 로그인해 주세요.", true);
-      throw new Error(result.error || "요청을 처리하지 못했어요. 다시 시도해 주세요.");
+      throw Object.assign(new Error(result.error || "요청을 처리하지 못했어요. 다시 시도해 주세요."), { status: response.status });
     }
-    // 무언가를 바꿨으면 로그에도 새 줄이 생깁니다. 비밀번호를 바꾼 경우 새 로그인 표를 저장한 다음에 불러오도록 한 박자 늦춥니다.
-    if (owner && options.method && !adminPanel.hidden) setTimeout(loadLogs);
     return result;
   }
 
@@ -309,7 +307,7 @@
     if (sponsor) {
       const remove = el("button", { type: "button", className: "danger", textContent: "스폰서 삭제" });
       remove.addEventListener("click", () => {
-        if (confirm(`${sponsor.name}을(를) 스폰서에서 삭제할까요? 삭제한 로고는 복구할 수 없어요.`)) send(`join/sponsors/${sponsor.id}`, { method: "DELETE" }, `${sponsor.name} 스폰서를 삭제했어요.`);
+        if (confirm(`${sponsor.name}을(를) 스폰서에서 삭제할까요?`)) send(`join/sponsors/${sponsor.id}`, { method: "DELETE" }, `${sponsor.name} 스폰서를 삭제했어요.`);
       });
       actions.append(remove);
     } else {
@@ -595,10 +593,45 @@
   function logRow(log) {
     const date = utcDate(log.created_at);
     const time = el("time", { dateTime: date.toISOString(), textContent: date.toLocaleString("ko-KR", { dateStyle: "medium", timeStyle: "short" }) });
-    return el("li", {}, time,
+    const row = el("li", {}, time,
       el("div", { className: "name" }, log.username, " ", el("small", { textContent: roleLabels[log.role] })),
       el("span", { className: "area", textContent: log.area }),
       el("p", { textContent: log.detail }));
+    if (log.undone) row.append(el("small", { textContent: "되돌림" }));
+    else if (log.undoable) {
+      const button = el("button", { type: "button", className: "undo", textContent: "되돌리기" });
+      button.addEventListener("click", () => previewUndo(log.id, button));
+      row.append(button);
+    }
+    return row;
+  }
+
+  const postLogs = (path, body) => api(path, { method: "POST", body: JSON.stringify({ ticket: logTicket, ...body }) });
+
+  // 비밀번호를 확인한 지 오래됐으면(403) 비밀번호 입력으로 돌아갑니다.
+  function showLogError(error) {
+    if (error.status !== 403) return showMessage($("logs-message"), error.message, true);
+    $("undo-dialog").close();
+    lockLogs();
+    showMessage($("logs-form").querySelector(".message"), error.message, true);
+    $("logs-form").elements.password.focus();
+  }
+
+  // 지금 값이 어떻게 바뀌는지 먼저 보여 주고, 그 내용 그대로일 때만 되돌립니다.
+  async function previewUndo(id, button) {
+    button.disabled = true;
+    showMessage($("logs-message"), "");
+    try {
+      const { text, stale } = await postLogs("join/logs/undo", { id });
+      const dialog = $("undo-dialog");
+      dialog.dataset.log = id;
+      $("undo-text").textContent = text;
+      $("undo-stale").hidden = !stale;
+      openDialog(dialog);
+    } catch (error) {
+      showLogError(error);
+    }
+    button.disabled = false;
   }
 
   function renderLogs({ logs, more }, older = false) {
@@ -609,8 +642,15 @@
     if (logs.length) $("logs-more").dataset.before = logs.at(-1).id;
   }
 
-  function loadLogs() {
-    return load("join/logs", renderLogs, $("logs-message"));
+  // 비밀번호를 확인하면 모달이 커지면서 로그가 나옵니다. 닫으면 내용을 지우고 다음에 다시 묻습니다.
+  let logTicket = "";
+  function lockLogs() {
+    logTicket = "";
+    $("log-list").replaceChildren();
+    $("logs-view").hidden = true;
+    $("logs-form").hidden = false;
+    $("logs-form").reset();
+    $("logs-dialog").classList.remove("large");
   }
 
   /* 섹션마다 따로 불러와서 한 곳이 실패해도 나머지는 보입니다. */
@@ -624,7 +664,7 @@
 
   async function loadAll() {
     const buttons = document.querySelectorAll("[data-refresh]");
-    for (const target of [adminMessage, mailMessage, sponsorsMessage, $("info-message"), usageMessage, accountsMessage, $("logs-message")]) showMessage(target, "");
+    for (const target of [adminMessage, mailMessage, sponsorsMessage, $("info-message"), usageMessage, accountsMessage]) showMessage(target, "");
     for (const button of buttons) button.disabled = true;
     await Promise.all([
       load("applications", (list) => { applications = list; renderApplications(); }, adminMessage),
@@ -635,7 +675,7 @@
         load("join/mail", renderMail, mailMessage),
         load("join/usage", renderUsage, usageMessage),
       ] : []),
-      ...(owner ? [load("join/admins", renderAdmins, accountsMessage), load("join/invites", renderInvites, accountsMessage), loadLogs()] : []),
+      ...(owner ? [load("join/admins", renderAdmins, accountsMessage), load("join/invites", renderInvites, accountsMessage)] : []),
     ]);
     for (const button of buttons) button.disabled = false;
   }
@@ -769,8 +809,58 @@
   $("logs-more").addEventListener("click", async (event) => {
     const button = event.currentTarget;
     button.disabled = true;
-    await load(`join/logs?before=${button.dataset.before}`, (page) => renderLogs(page, true), $("logs-message"));
+    showMessage($("logs-message"), "");
+    try {
+      renderLogs(await postLogs("join/logs", { before: button.dataset.before }), true);
+    } catch (error) {
+      showLogError(error);
+    }
     button.disabled = false;
+  });
+  $("logs-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const message = form.querySelector(".message");
+    const buttons = form.querySelectorAll("button");
+    for (const button of buttons) button.disabled = true;
+    showMessage(message, "확인하고 있어요.");
+    try {
+      const page = await api("join/logs", { method: "POST", body: JSON.stringify({ password: form.elements.password.value }) });
+      logTicket = page.ticket;
+      renderLogs(page);
+      form.reset();
+      form.hidden = true;
+      showMessage($("logs-message"), "");
+      $("logs-view").hidden = false;
+      $("logs-dialog").classList.add("large");
+      $("logs-title").focus();
+    } catch (error) {
+      showMessage(message, error.message, true);
+      form.elements.password.select();
+    } finally {
+      for (const button of buttons) button.disabled = false;
+    }
+  });
+  $("logs-dialog").addEventListener("close", lockLogs);
+  $("undo-dialog").querySelector("form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const dialog = $("undo-dialog");
+    const message = dialog.querySelector(".message");
+    const buttons = dialog.querySelectorAll("button");
+    for (const button of buttons) button.disabled = true;
+    showMessage(message, "되돌리고 있어요.");
+    try {
+      renderLogs(await postLogs("join/logs/undo", { id: dialog.dataset.log, seen: $("undo-text").textContent }));
+      dialog.close();
+      showMessage($("logs-message"), "되돌렸어요.");
+      document.querySelector(".log-scroll").scrollTop = 0;
+      loadAll();
+    } catch (error) {
+      if (error.status === 403) showLogError(error);
+      else showMessage(message, error.message, true);
+    } finally {
+      for (const button of buttons) button.disabled = false;
+    }
   });
   $("sponsor-add").addEventListener("click", () => {
     $("sponsor-create").replaceChildren(sponsorForm(null, sponsorCount + 1, sponsorCount + 1));
