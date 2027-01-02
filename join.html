@@ -33,10 +33,10 @@
 
     .done { display: grid; place-items: center; min-height: calc(100svh - 82px); padding: 24px var(--ds-gutter) 72px; }
     .done-copy { display: grid; justify-items: center; gap: 14px; text-align: center; word-break: keep-all; }
-    .done svg { display: block; width: 84px; height: 84px; margin-bottom: 14px; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-    .done svg * { stroke-dasharray: 1; animation: draw .7s cubic-bezier(.6, 0, .3, 1) both; }
-    .done circle { stroke: var(--ds-accent); transform: rotate(-90deg); transform-origin: center; }
-    .done svg path { stroke: var(--ds-text); animation-duration: .4s; animation-delay: .6s; }
+    .done svg { display: block; width: 104px; height: 104px; margin-bottom: 14px; fill: none; stroke: var(--ds-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .done .ring { stroke: var(--ds-accent); stroke-dasharray: 1; transform: rotate(-90deg); transform-origin: center; animation: draw .8s cubic-bezier(.6, 0, .3, 1) both; }
+    .done .rocket { animation: lift 1.1s .35s cubic-bezier(.2, .75, .25, 1) both; }
+    .done .flame { stroke: var(--ds-accent); transform-origin: 52px 69px; animation: burn .18s .35s 7 alternate ease-in-out both; }
     .done h1 { margin: 0; font-size: clamp(28px, 3.6vw, 38px); line-height: 1.35; outline: none; }
     .done p { margin: 0; color: var(--ds-body); font-size: 16px; line-height: 1.85; }
     .done p > span { display: block; }
@@ -48,8 +48,10 @@
     .done-copy > :not(svg) { animation: appear .6s .95s cubic-bezier(.2, .7, .3, 1) both; }
     .done-copy > h1:not(svg) { animation-delay: .8s; }
     @keyframes draw { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes lift { from { transform: translateY(84px); } }
+    @keyframes burn { from { transform: scaleY(.45); } to { transform: scaleY(1); } }
     @keyframes appear { from { opacity: 0; transform: translateY(12px); } }
-    @media (prefers-reduced-motion: reduce) { .done svg *, .done-copy > :not(svg) { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .done :is(.ring, .rocket, .flame), .done-copy > :not(svg) { animation: none; } }
 
     .apply fieldset { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px 40px; min-width: 0; margin: 0; padding: 40px 0; border: 0; border-top: 1px solid var(--ds-line); }
     .apply form { margin-top: 44px; }
@@ -247,9 +249,17 @@
 
     <section class="done" id="apply-done" hidden>
       <div class="done-copy">
-        <svg viewBox="0 0 84 84" aria-hidden="true">
-          <circle cx="42" cy="42" r="39" pathLength="1" />
-          <path pathLength="1" d="M27 43.5 38 54 58 32" />
+        <svg viewBox="0 0 104 104" aria-hidden="true">
+          <clipPath id="ring-clip"><circle cx="52" cy="52" r="48" /></clipPath>
+          <circle class="ring" cx="52" cy="52" r="50" pathLength="1" />
+          <g clip-path="url(#ring-clip)">
+            <g class="rocket">
+              <path d="M52 22c7 6.5 10 15 10 24v17H42V46c0-9 3-17.5 10-24Z" />
+              <circle cx="52" cy="43" r="4" />
+              <path d="M42 50l-7.5 8v11l7.5-6M62 50l7.5 8v11L62 63" />
+              <path class="flame" d="M47 69v6M52 69v11M57 69v6" />
+            </g>
+          </g>
         </svg>
         <h1 id="done-title" tabindex="-1">지원해 주셔서 감사합니다</h1>
         <p>지원서가 정상적으로 접수됐어요.<span id="done-mail"><strong id="done-email"></strong> 주소로 확인 메일을 보냈으니 확인해 주세요.</span></p>
